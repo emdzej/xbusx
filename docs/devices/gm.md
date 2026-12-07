@@ -40,12 +40,30 @@ The GM announces with the plain `0x02 0x01` pattern (no variant signature byte).
 | `IBUS_GM_ZKE3_GM6` | 4 | ZKE III | E46 / E53 sedan variant. Lock-all only (no split). |
 | `IBUS_GM_ZKE4` | 5 | ZKE IV | Reserved in BlueBus; no protocol documentation found in any source. |
 | `IBUS_GM_ZKE5` | 6 | ZKE V | E46 / E8X. **3-byte** diagnostic-job requests. Unified lock/unlock semantics. |
-| `IBUS_GM_ZKE5_S12` | 7 | ZKE V | S12 sub-variant. Undocumented. |
+| `IBUS_GM_ZKE5_S12` | 7 | ZKE V | S12 sub-variant. BlueBus sends it the ZKE5 jobs. |
 | `IBUS_GM_ZKEBC1` | 8 | ZKE BC1 | Highly integrated post-CAN variant. No I/K-bus protocol coverage. |
 | `IBUS_GM_ZKEBC1RD` | 9 | ZKE BC1 | Retrofit/diagnostic variant. Undocumented. |
 | `IBUS_GM_IDENT_ERR` | 10 | — | Variant detection failed (BlueBus sentinel). |
 
-> *Source:* BlueBus `ibus.h:580–589`. The protocol-relevant split for our purposes is **ZKE3** (uses 4-byte job requests with sub-module byte) vs **ZKE5** (uses 3-byte job requests). The cross-cutting subsystem page *subsystems/door-locks-zke3-vs-zke5 (planned)* will document the full choreography.
+> *Source:* BlueBus `cf63e71` `ibus.h:598–607`. The protocol-relevant split for our purposes is **ZKE3** (uses 4-byte job requests with sub-module byte) vs **ZKE5** (uses 3-byte job requests). The full choreography is in [subsystems/door-locks-zke3-vs-zke5](../subsystems/door-locks-zke3-vs-zke5.md).
+
+### Detecting the variant
+
+BlueBus reads the variant from the GM's diagnostic identity reply: `IBUS_CMD_DIA_DIAG_RESPONSE 0xA0` from the GM to `DIA 0x3F`, length `0x0F`, with the diagnostic index in `pkt[10]`.
+
+| Index (`pkt[10]`) | Variant |
+|---|---|
+| below `0x20` | ZKE4 |
+| `0x20` `0x21` `0x22` | ZKE3_GM1 |
+| `0x25` | ZKE3_GM5 |
+| `0x40` `0x41` `0x42` `0x50` `0x51` `0x52` | ZKE5 |
+| `0x45` `0x46` `0x55` `0x56` | ZKE5_S12 |
+| `0x80` `0x81` | ZKE3_GM4 |
+| `0x85` | ZKE3_GM6 |
+| `0xA0` | ZKEBC1 |
+| `0xA3` | ZKEBC1RD |
+
+> *Source:* BlueBus `cf63e71` `ibus.c:239–290`.
 
 bimmerz uses a coarser split: it branches purely on vehicle type (E46/Z4 vs E38/E39/E53) at `gm/builders.ts:191–227`, which approximates ZKE3 ≈ E38/E39/E53 and ZKE5 ≈ E46/Z4 — but the approximation is imperfect (an E53 with a ZKE3-GM5 has different commands from an E38 with a ZKE3-GM1).
 
@@ -78,7 +96,9 @@ GM is the destination for **diagnostic-job requests** that exercise its lock / u
 | `0x88` | `IBUS_CMD_ZKE3_GM1_JOB_LOCK_ALL` | Lock all doors and trunk | GM1, GM4 |
 | `0x90` | `IBUS_CMD_ZKE3_GM5_JOB_LOCK_ALL` | Lock all doors and trunk | GM5, GM6 |
 
-> *Source:* BlueBus `ibus.h:154–161`.
+> *Source:* BlueBus `cf63e71` `ibus.h:154–161`.
+
+**Unlock on ZKE3:** BlueBus has no unlock-all job for ZKE3. `IBusCommandGMDoorUnlockAll` sends the variant's **CENTRAL_LOCK** job (`0x0B` for GM1–GM4, `0x14` for GM5/GM6): a press of the centre-lock button, which toggles. `0x42`/`0x43` are separate high/low unlocks, used for ZKE3 GM5/GM6. *Source:* BlueBus `cf63e71` `ibus.c:2191–2228`.
 
 ### ZKE5 job codes (3-byte payload: `0C <job> 01`)
 
@@ -88,9 +108,10 @@ GM is the destination for **diagnostic-job requests** that exercise its lock / u
 | `0x06` | `IBUS_CMD_ZKE5_JOB_UNLOCK_TRUNK` | Unlock trunk only |
 | `0x37` | `IBUS_CMD_ZKE5_JOB_UNLOCK_LOW` | Unlock rear doors |
 | `0x45` | `IBUS_CMD_ZKE5_JOB_UNLOCK_ALL` | Unlock all doors and trunk |
+| `0x47` | `IBUS_CMD_ZKE5_JOB_LOCK_DRIVER` | Lock the driver's door |
 | `0x4F` | `IBUS_CMD_ZKE5_JOB_LOCK_ALL` | Lock all doors and trunk |
 
-> *Source:* BlueBus `ibus.h:163–167`.
+> *Source:* BlueBus `cf63e71` `ibus.h:163–168`; ZKE5 and ZKE5_S12 alike (`ibus.c:2248–2285`).
 
 #### `IBUS_CMD_ZKE5_JOB_LOCK_ALL` — value disagreement
 
@@ -100,8 +121,8 @@ GM is the destination for **diagnostic-job requests** that exercise its lock / u
 | bimmerz | `0x34` (in `ZKE5_LOCK_ALL` enum) | `gm/types.ts:10` |
 | Wilhelm | Not documented in `gm/` directory. | — |
 
-**Resolution:** Use **`0x4F`** (BlueBus). The BlueBus value is used in production firmware on real E46 vehicles. The bimmerz `0x34` value is not corroborated by any other source and is likely a transcription error.
-**Why:** BlueBus precedence; lack of independent confirmation for the bimmerz value; no observed-traffic capture is available to settle the matter directly. Flag this when emitting lock-all frames on an E46 — start with `0x4F` and verify with a sniff.
+**Resolution:** **`0x4F`**. BlueBus's current code (`cf63e71`) still sends it, in production firmware on real E46s. The bimmerz `0x34` has no other source and is treated as an error; bimmerz should change to `0x4F`.
+**Why:** BlueBus is the reference we trust for sends ([sources](../sources-and-provenance.md)). A capture can't settle it anyway: the fob and the key make the GM lock itself, so no `0C` job appears on the bus.
 
 ### Other DST messages
 
@@ -128,13 +149,15 @@ GM is the destination for **diagnostic-job requests** that exercise its lock / u
 | `0x40` | Interior lamp on | |
 | `0x80` | (unused / reserved) | |
 
-**Central-locking encoding (bits 4–5 of byte 1):**
+**Central-locking encoding (bits 4–5 of byte 1, mask `0x30`):**
 
 | Value | Meaning |
 |---|---|
 | `0x10` | Unlocked |
 | `0x20` | Single-locked |
 | `0x30` | Double-locked (arrested) |
+
+BlueBus treats anything other than `0x10` as locked, and reads the doors from the low nibble (`DB1 & 0x0F`). *Source:* BlueBus `cf63e71` `handler_ibus.c:759–777`.
 
 **Byte 2:**
 
@@ -240,7 +263,7 @@ The DB1 byte's upper nibble carries the action; the lower nibble has not been fu
 ## Open questions / TBC
 
 - **`0x7A` bitfield layout across ZKE variants.** Wilhelm's reference frame is from a ZKE3-GM1 E39 (6/97). BlueBus's handler treats the byte layout identically across variants (`handler_ibus.c:742–749`) without validating the variant — that may be fine, or it may be silently mis-decoding ZKE5 traffic. Capture and verify on an E46.
-- **`IBUS_CMD_ZKE5_JOB_LOCK_ALL` value** — `0x4F` per BlueBus vs `0x34` per bimmerz. Resolve with traffic capture. *(Conflict block above.)*
+- **Window, sunroof and mirror jobs.** No surveyed source documents a GM job that moves a window, the sunroof or the mirrors. BlueBus (whole history to `cf63e71`) has none, and Wilhelm has status only (`gm/7a.md`, `gm/7d.md`, `shd/7c.md`, `shd/7d.md`). Capture and characterise before anything sends them.
 - **`0x80` bit of `0x76`** — Wilhelm flags it as "unknown", possibly an acoustic indicator. Not modelled by any source. Document if traffic surfaces it.
 - **ZKE4 / ZKEBC1 / ZKEBC1RD command sets** — BlueBus reserves the variant constants but no source documents the on-the-wire commands. Likely post-CAN-transition modules.
 - **`0x72` action values** — only `0x01` (lock) and `0x02` (unlock) are named. Trunk release, panic, comfort open, comfort close are all known fob actions; their `0x72` byte values are undocumented in any surveyed source.
@@ -250,11 +273,13 @@ The DB1 byte's upper nibble carries the action; the lower nibble has not been fu
 ## Sources
 
 ### BlueBus
+All at commit `cf63e71` (2026-11-08), github.com/tedsalmon/BlueBus.
 - `firmware/application/lib/ibus.h:14` — address constant.
-- `firmware/application/lib/ibus.h:148–167` — GM and ZKE3/ZKE5 command and job constants.
-- `firmware/application/lib/ibus.h:580–589` — variant enum.
-- `firmware/application/lib/ibus.c` — `IBusCommandGM*` encoder functions (line ranges ~2001–2230, identified by agent survey).
-- `firmware/application/handler/handler_ibus.c:711–767` — `HandlerIBusGMDoorsFlapsStatus`, `HandlerIBusGMRemoteKey`, comfort-unlock / welcome-light wiring.
+- `firmware/application/lib/ibus.h:150–168` — GM and ZKE3/ZKE5 command and job constants.
+- `firmware/application/lib/ibus.h:598–607` — variant enum.
+- `firmware/application/lib/ibus.c:239–290` — the variant from the GM's `A0` identity reply.
+- `firmware/application/lib/ibus.c:2022–2316` — `IBusCommandGMDoor*` encoder functions.
+- `firmware/application/handler/handler_ibus.c:759–797` — `HandlerIBusGMDoorsFlapsStatusResponse`: lock state, doors, home-lights wiring.
 
 ### Wilhelm-docs
 - `gm/76.md` — visual-indicators bitfield, examples.

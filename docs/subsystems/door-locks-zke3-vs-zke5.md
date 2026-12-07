@@ -81,7 +81,7 @@ if (context->ibus->vehicleType == IBUS_VEHICLE_TYPE_E38_E39_E52_E53) {
 }
 ```
 
-> *Source:* BlueBus `handler_ibus.c:890–902` (in `HandlerIBusIKEIgnitionStatus`'s comfort-unlock branch).
+> *Source:* BlueBus `cf63e71` `handler_ibus.c:913–962` (in `HandlerIBusIKEIgnitionStatus`'s comfort-unlock branches).
 
 The vehicle type comes from `HandlerIBusIKEVehicleConfig` parsing the `0x15` frame — see [`devices/ike.md`](../devices/ike.md#vehicle--chassis-type).
 
@@ -124,13 +124,15 @@ This is **generation-agnostic** — the GM emits the same `0x72` byte regardless
 
 1. **Detect vehicle type first.** Read `0x15` (or wait for one to arrive); only then start issuing lock / unlock commands.
 2. **Always observe `0x7A` after a command** to confirm the GM accepted it.
-3. **Don't hard-code `0x4F` vs `0x34` for ZKE5 LOCK_ALL.** Use BlueBus's `0x4F`; the bimmerz `0x34` is an outlier and may not work.
+3. **ZKE5 LOCK_ALL is `0x4F`** (BlueBus `cf63e71`); the bimmerz `0x34` is an error.
 4. **For comfort features, mirror BlueBus's `gmState`** — track expected lock state and unlock-extent across user actions.
+5. **Read the variant from the GM's `A0` identity reply**, as BlueBus does ([gm.md › Detecting the variant](../devices/gm.md#detecting-the-variant)), not from the chassis alone.
+6. **ZKE3 unlock-all is the CENTRAL_LOCK toggle** (`0x0B` GM1–GM4, `0x14` GM5/GM6) in BlueBus, so confirm the result on `0x7A`.
 
 ## Open questions / TBC
 
 - **Why does `0x14` (ZKE3-GM5 central-lock) coexist with `0x0B` (ZKE3-GM1)?** They're functionally the same action; the difference is presumably which GM sub-variant the chassis has. The exact branching rule (which chassis carries which sub-variant) is not exhaustively documented.
-- **ZKE-IV.** Constant reserved in BlueBus (`ibus.h:584`) but no command mapping. Capture and characterise.
+- **ZKE-IV.** Constant reserved in BlueBus (`ibus.h:602`) but no command mapping. Capture and characterise.
 - **ZKE-BC1 / BC1-RD.** Post-CAN; likely most body electronics moved off the I/K-bus and live on the FlexRay / CAN side. Out of scope for this reference.
 - **Trunk release `0x06` on ZKE5.** Confirmed in BlueBus but Wilhelm has no detail page. Verify with capture.
 

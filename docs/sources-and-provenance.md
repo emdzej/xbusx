@@ -19,7 +19,8 @@ This is a default, not a hard rule. Specific topics override it; see the per-sou
 
 - **What:** Aftermarket Bluetooth/A2DP/HFP integration firmware that masquerades as a CD changer on the I-Bus.
 - **Path (local):** `/Users/mjaskols/Projects/my/ext-BlueBus`
-- **Upstream:** [github.com/blueBusProject/BlueBus](https://github.com/blueBusProject/BlueBus)
+- **Upstream:** [github.com/tedsalmon/BlueBus](https://github.com/tedsalmon/BlueBus) (the old blueBusProject address is gone). Line references are to commit `cf63e71` (2026-11-08) unless a page says otherwise.
+- **Trust:** BlueBus's current code is the reference we trust for what to *send*. Where another source disagrees with it, BlueBus wins until a capture says otherwise.
 - **Language/platform:** C, PIC24FJ1024GA606 MCU, Melexis TH3122 I-Bus transceiver.
 - **Activity:** First commit 2018-06, recent commits in 2026. Actively maintained.
 
