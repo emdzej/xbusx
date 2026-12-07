@@ -124,6 +124,38 @@ GM is the destination for **diagnostic-job requests** that exercise its lock / u
 **Resolution:** **`0x4F`**. BlueBus's current code (`cf63e71`) still sends it, in production firmware on real E46s. The bimmerz `0x34` has no other source and is treated as an error; bimmerz should change to `0x4F`.
 **Why:** BlueBus is the reference we trust for sends ([sources](../sources-and-provenance.md)). A capture can't settle it anyway: the fob and the key make the GM lock itself, so no `0C` job appears on the bus.
 
+### ZKE5 output jobs: windows (E46)
+
+The ZKE5 lock jobs above are one case of a general rule. A job is `0C <output> <on>`, where `<output>` numbers one of the GM's digital outputs and `<on>` is `01` (on) or `00` (off). The GM drives that output until it gets the `00`. The window motors are outputs too:
+
+| Job | Output |
+|---|---|
+| `0x52` | Driver's window down |
+| `0x53` | Driver's window up |
+| `0x54` | Passenger's window down |
+| `0x55` | Passenger's window up |
+| `0x41` | Rear left window down |
+| `0x42` | Rear left window up |
+| `0x44` | Rear right window down |
+| `0x43` | Rear right window up |
+
+**How it was found:** the GM's diagnostic description (ZKE5.prg, job `STEUERN_DIGITAL`) was run in [ediabasx](https://github.com/emdzej/ediabasx) against a recording interface, and the telegrams it built were read off. The same run gives BlueBus's lock jobs byte for byte: `0x4F`, `0x45`, `0x47`, `0x03` and `0x37` (`00 06 0C <job> <on>` as a DS2 telegram; on the I-Bus, `3F 05 00 0C <job> <on>` as BlueBus sends it).
+**Not confirmed on a car:** whether the windows' anti-trap protection is active while the motor is driven this way, and whether the GM stops the motor by itself if the `00` never comes. A sender must stop the motor itself, and should check on a bench before anything ships.
+
+### Sunroof and mirrors (E46, other modules)
+
+The same job rule applies to the sunroof module (SHD, `0x08`) and the mirror-memory modules (`0x9B` driver's side, `0x51` passenger's side), found the same way (SHD46.prg, SPM46FT.prg, SPM46BT.prg):
+
+| Module | Job | What |
+|---|---|---|
+| SHD `0x08` | `0C 1B <on>` | Slide closed (as a tap of the switch) |
+| SHD `0x08` | `0C 1D <on>` | Slide open |
+| SHD `0x08` | `0C 19 <on>` | Tilt up |
+| mirror `0x9B` / `0x51` | `0C 06 00` | Fold in |
+| mirror `0x9B` / `0x51` | `0C 05 00` | Fold out |
+
+The mirror jobs exist only on cars with the mirror-memory modules. Cars with LIN mirrors on a ZKE5_S12 are different and not covered here. Like the window jobs, none of these has been seen on a car's bus yet.
+
 ### Other DST messages
 
 | Cmd | Name | Typical `SRC` | Brief | Sources |
@@ -263,7 +295,7 @@ The DB1 byte's upper nibble carries the action; the lower nibble has not been fu
 ## Open questions / TBC
 
 - **`0x7A` bitfield layout across ZKE variants.** Wilhelm's reference frame is from a ZKE3-GM1 E39 (6/97). BlueBus's handler treats the byte layout identically across variants (`handler_ibus.c:742–749`) without validating the variant — that may be fine, or it may be silently mis-decoding ZKE5 traffic. Capture and verify on an E46.
-- **Window, sunroof and mirror jobs.** No surveyed source documents a GM job that moves a window, the sunroof or the mirrors. BlueBus (whole history to `cf63e71`) has none, and Wilhelm has status only (`gm/7a.md`, `gm/7d.md`, `shd/7c.md`, `shd/7d.md`). Capture and characterise before anything sends them.
+- **Window, sunroof and mirror jobs on a car.** The E46 jobs above come from the modules' diagnostic descriptions, not from traffic. BlueBus has none, and Wilhelm has status only. Open: anti-trap while driven by job, the motor's behaviour on a lost `00`, and ZKE3's window outputs.
 - **`0x80` bit of `0x76`** — Wilhelm flags it as "unknown", possibly an acoustic indicator. Not modelled by any source. Document if traffic surfaces it.
 - **ZKE4 / ZKEBC1 / ZKEBC1RD command sets** — BlueBus reserves the variant constants but no source documents the on-the-wire commands. Likely post-CAN-transition modules.
 - **`0x72` action values** — only `0x01` (lock) and `0x02` (unlock) are named. Trunk release, panic, comfort open, comfort close are all known fob actions; their `0x72` byte values are undocumented in any surveyed source.
