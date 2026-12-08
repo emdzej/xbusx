@@ -8,7 +8,7 @@
 
 ## Address
 
-`0x28`. *Sources:* BlueBus `ibus.h:16` (`IBUS_DEVICE_FUH`), Wilhelm `README.md:119`, Wilhelm `address.md:30`, bimmerz `devices.ts:24` — agreed on address.
+`0x28`. *Sources:* BlueBus `ibus.h:16` (`IBUS_DEVICE_FUH`), Wilhelm `README.md:120`, Wilhelm `address.md:30`, bimmerz `devices.ts:24` — agreed on address.
 
 Name varies: BlueBus uses **FUH** (Funkuhr); Wilhelm and bimmerz use **RCC** (Radio Clock Control). Same device.
 
@@ -30,7 +30,7 @@ No per-command documentation in surveyed sources.
 - `firmware/application/lib/ibus.h:16` — address (`IBUS_DEVICE_FUH`).
 
 ### Wilhelm-docs
-- `README.md:119` — device-table entry.
+- `README.md:120` — device-table entry.
 - `address.md:30` — older device-table entry.
 
 ### bimmerz

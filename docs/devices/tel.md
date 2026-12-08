@@ -14,7 +14,7 @@
 
 ## Address
 
-`0xC8`. *Sources:* BlueBus `ibus.h:37`, Wilhelm `README.md:161`, bimmerz `devices.ts:51` — agreed.
+`0xC8`. *Sources:* BlueBus `ibus.h:37`, Wilhelm `README.md:164`, bimmerz `devices.ts:51` — agreed.
 
 ---
 
@@ -28,7 +28,7 @@ The variant byte sits in bits 3–7 of the announce signature (`VARIANT = 0b1111
 | Motorola V-Series | `0x30` | `TEL_MOTO_V` | `C8 04 FF 02 31 00` |
 | Everest / Bluetooth | `0x38` | `TEL_TCU` | `C8 04 BF 02 38 49` |
 
-> *Source:* Wilhelm `02.md:38–40, 100–105`; BlueBus `ibus.h:410` (`IBUS_TEL_SIG_EVEREST 0x38`).
+> *Source:* Wilhelm `common/02.md:42–44, 104–109`; BlueBus `ibus.h:410` (`IBUS_TEL_SIG_EVEREST 0x38`).
 
 The TEL and the TCU at `0xCA` are **separate addresses** even when both are physically present. On chassis with BMW Assist installed, the TCU appends location / vehicle data to emergency SMS, while the TEL handles the basic call session. The protocol boundary between them is not fully documented in the surveyed sources.
 
@@ -48,7 +48,7 @@ Pong reply to a ping has the announce-bit clear:
 C8 04 50 02 30 AE      # TEL pongs back to MFL  (variant 0x30, announce bit 0)
 ```
 
-> *Sources:* Wilhelm `02.md:59–71, 100–105`.
+> *Sources:* Wilhelm `common/02.md:63–75, 104–109`.
 
 ---
 
@@ -56,14 +56,16 @@ C8 04 50 02 30 AE      # TEL pongs back to MFL  (variant 0x30, announce bit 0)
 
 | Cmd | Name | Typical `DST` | Brief | Sources |
 |---|---|---|---|---|
-| `0x02` | Announce / Pong | broadcast / source-specific | Variant identification. | W `02.md` |
-| `0x21` | Menu text | GT `0x3B`, MID `0xC0` | Layout + function-type + options + string. Drives dial / directory / TOP-8 / SMS list / BT pairing menus. | W `telephone/21.md` · BB `ibus.h:421` (`IBUS_TEL_CMD_MENU_TEXT`) |
-| `0x23` | Title text | GT `0x3B`, MID `0xC0`, IKE `0x80`, displays `0xE7` | Layout-type + options + string. Drives PIN / DIR / DIAL / TOP-8 / SOS / on-call titles. | W `telephone/23.md` · BB `ibus.h:424` (`IBUS_TEL_CMD_TITLE_TEXT`) |
-| `0x24` | Property text | GT `0x3B`, MID `0xC0` | Numeric field update: signal-strength bars, call cost (current / total), call time (min / sec). | W `telephone/24.md` · BB `ibus.h:422` (`IBUS_TEL_CMD_PROPERTY_TEXT`) |
-| `0x2B` | LED status | displays `0xE7` | 1-byte bitfield: red / yellow / green, on / blink. | W `telephone/2b.md` · BB `ibus.h:405, 455–461` |
-| `0x2C` | Telephone status | displays `0xE7` | 1-byte bitfield: handsfree / establishing call / power / on-call. | W `telephone/2c.md` · BB `ibus.h:406, 486–489` |
-| `0xA5` | Body text | GT `0x3B`, MID `0xC0` | Extended body text with cursor offset. Used for SMS / SOS multi-part messages that exceed a frame's capacity. | W `telephone/a5.md` · BB `ibus.h:420` (`IBUS_TEL_CMD_BODY_TEXT`) |
-| `0xA6` | SMS icon | displays `0xE7` | 1-byte toggle: `0x00` = hide, `0x01` = show unread-SMS icon. | W `telephone/a6.md` · BB `ibus.h:423` (`IBUS_TEL_CMD_SMS_ICON`) |
+| `0x02` | Announce / Pong | broadcast / source-specific | Variant identification. | W `common/02.md` |
+| `0x21` | Menu text | GT `0x3B`, MID `0xC0` | Layout + function-type + options + string. Drives dial / directory / TOP-8 / SMS list / BT pairing menus. | W `tel/21.md` · BB `ibus.h:421` (`IBUS_TEL_CMD_MENU_TEXT`) |
+| `0x23` | Title text | GT `0x3B`, MID `0xC0`, IKE `0x80`, displays `0xE7` | Layout-type + options + string. Drives PIN / DIR / DIAL / TOP-8 / SOS / on-call titles. | W `tel/23.md` · BB `ibus.h:424` (`IBUS_TEL_CMD_TITLE_TEXT`) |
+| `0x24` | Property text | GT `0x3B`, MID `0xC0` | Numeric field update: signal-strength bars, call cost (current / total), call time (min / sec). | W `tel/24.md` · BB `ibus.h:422` (`IBUS_TEL_CMD_PROPERTY_TEXT`) |
+| `0x2B` | LED status | displays `0xE7` | 1-byte bitfield: red / yellow / green, on / blink. | W `tel/2b.md` · BB `ibus.h:405, 455–461` |
+| `0x2C` | Telephone status | displays `0xE7` | 1-byte bitfield: handsfree / establishing call / power / on-call. | W `tel/2c.md` · BB `ibus.h:406, 486–489` |
+| `0xA5` | Body text | GT `0x3B`, MID `0xC0` | Extended body text with cursor offset. Used for SMS / SOS multi-part messages that exceed a frame's capacity. | W `tel/a5.md` · BB `ibus.h:420` (`IBUS_TEL_CMD_BODY_TEXT`) |
+| `0xA9` | BMW Assist data | NAV `0x7F` | Record stream; byte 1 = record type: `0x04` current network (reply to `0x03`), `0x0B` phone status (reply to `0x0A`), `0x02`, `0x18`, `0x19`, `0x1D` text records (two control bytes + up to 32 / 10 characters), `0x31` control / status notification. | W `tel/a9.md:3, 53–59` |
+| `0xA0` | Telephone data | GT `0x3B` | Record type `0x02` + up to 10 characters. Unrelated to the TCU's `0xA0`. | W `tel/a0.md:7, 22, 26` |
+| `0xA6` | SMS icon | displays `0xE7` | Two bytes: control `0x00`, then status bit 0 = unread SMS (`0x01` show, `0x00` hide). | W `tel/a6.md` · BB `ibus.h:423` (`IBUS_TEL_CMD_SMS_ICON`) |
 
 ---
 
@@ -71,12 +73,14 @@ C8 04 50 02 30 AE      # TEL pongs back to MFL  (variant 0x30, announce bit 0)
 
 | Cmd | Name | Typical `SRC` | Brief | Sources |
 |---|---|---|---|---|
-| `0x01` | Ping | any | Liveness probe. TEL replies with `0x02`. | W `02.md:59–71` |
-| `0x20` | Mode (button) | GT `0x3B` | Open Telephone / Top-8 display mode. Differentiates main menu vs. submenu via session state. | W `telephone/20.md` |
-| `0x2D` | Direct dial | GT `0x3B` | Dial a specific number directly, without going through the dial UI. Restricted to Motorola HW 06+ / BIT HW 02+ phones. | W `telephone/2d.md` |
-| `0x31` | Menu button | GT `0x3B`, MID `0xC0` | Layout-type + function-type + action byte. Drives the contact / digit / SOS / navigation / info button presses across all 16 display modes. | W `telephone/dial.md`, `directory.md`, etc. |
+| `0x01` | Ping | any | Liveness probe. TEL replies with `0x02`. | W `common/01.md:14–15` |
+| `0x20` | Mode (button) | GT `0x3B` | Open Telephone / Top-8 display mode. Differentiates main menu vs. submenu via session state. | W `tel/20.md` |
+| `0x2D` | Direct dial | GT `0x3B` | Dial a specific number directly, without going through the dial UI. Restricted to Motorola HW 06+ / BIT HW 02+ phones. | W `tel/2d.md` |
+| `0x31` | Menu button | GT `0x3B`, MID `0xC0` | Layout-type + function-type + action byte. Drives the contact / digit / SOS / navigation / info button presses across all 16 display modes. | W `tel/dial.md`, `directory.md`, etc. |
 | `0x32` | Volume | MFL `0x50`, BMBT `0xF0` | Direction + step. Routes to TEL when status has `HANDSFREE + ACTIVE` set. | W `bmbt/32.md`, `mfl/32.md` · BB `ibus.h:169` |
 | `0x3B` | MFL buttons | MFL `0x50` | TEL-routed MFL button events (after the MFL R/T toggle is on TEL). | W `mfl/3b.md` |
+| `0x22` | Text display confirmation | GT `0x3B` | Confirms a buffered run of `0x21` writes. To TEL the order is swapped: byte 1 = `0x00`, byte 2 = number of buffered writes. | W `common/22.md:5, 29–36` |
+| `0xA9` | BMW Assist data | NAV `0x7F` | Requests: `0x03 30 30` current network, `0x0A 30 30` current phone status (two ASCII count bytes). | W `tel/a9.md:4, 13–40` |
 
 ---
 
@@ -114,6 +118,15 @@ Composite enums used by BlueBus:
 | `IBUS_TEL_STATUS_ACTIVE_POWER_CALL_HANDSFREE` | `0x35` | Powered + establishing + handsfree + on-call. |
 
 > *Source:* BlueBus `ibus.h:407–410, 486–489`.
+
+Wilhelm names the remaining bits (`tel/2c.md:17–26`), which BlueBus does not define:
+
+| Mask | Name (Wilhelm) | Meaning |
+|---|---|---|
+| `0x02` | `PHONE_MENU` | Telephone menu active on the BMBT or MID (was "unknown" before upstream `7fa1b69`). |
+| `0x08` | `SCREEN_LOCKED` | Telephone screen locked. |
+| `0x40` | `ADAPTER_STATE` | Older systems: telephone adapter installed. |
+| `0x80` | `NO_NETWORK` | No network. |
 
 ### Special characters
 
@@ -244,7 +257,7 @@ C8 04 E7 2B 01 01      # red on
 C8 04 E7 2B 03 03      # red blink
 ```
 
-> *Source:* Wilhelm `telephone/2b.md:14–55`.
+> *Source:* Wilhelm `tel/2b.md:14–55`.
 
 ### `0x2C` — Status
 
@@ -260,7 +273,7 @@ C8 04 E7 2C 10 17      # power on, idle
 C8 04 E7 2C 35 ...     # power + establishing + handsfree + on-call
 ```
 
-> *Source:* Wilhelm `telephone/2c.md`.
+> *Source:* Wilhelm `tel/2c.md`.
 
 ### `0x21` — Menu text
 
@@ -277,7 +290,7 @@ C8 06 3B 21 42 02 20 B4
 # DIAL layout (0x42), DIGIT function (0x02), options 0x20 = CLEAR
 ```
 
-> *Source:* Wilhelm `telephone/21.md:18–24`.
+> *Source:* Wilhelm `tel/21.md:14–20`.
 
 ### `0x23` — Title text
 
@@ -300,7 +313,7 @@ C8 07 E7 23 01 00 C7 C8 05
 # ON_CALL title to displays: 0xC7 + 0xC8 = call-active glyphs
 ```
 
-> *Source:* Wilhelm `telephone/23.md`.
+> *Source:* Wilhelm `tel/23.md`.
 
 ### `0x24` — Property text
 
@@ -315,7 +328,7 @@ C8 0C 3B 24 91 00 B8 B8 B8 B8 B8 B8 B8 F2
 # SIGNAL_STRENGTH (0x91) + 7 full bars (0xB8)
 ```
 
-> *Source:* Wilhelm `telephone/24.md:16–20`.
+> *Source:* Wilhelm `tel/24.md:13–17`.
 
 ### `0xA5` — Body text (with cursor offset)
 
@@ -327,7 +340,7 @@ C8 <len> 3B A5 <layout> <offset> <options> <string...> <xor>
 
 Used for SMS and SOS detail screens whose content exceeds a single frame's capacity. The offset field is a 5-bit cursor position into the detail layout.
 
-> *Source:* Wilhelm `telephone/a5.md`.
+> *Source:* Wilhelm `tel/a5.md`.
 
 ### `0xA6` — SMS icon
 
@@ -342,7 +355,7 @@ C8 05 E7 A6 00 01 8D      # show unread-SMS icon
 C8 05 E7 A6 00 00 8D      # hide
 ```
 
-> *Source:* Wilhelm `telephone/a6.md`.
+> *Source:* Wilhelm `tel/a6.md`.
 
 ### `0x2D` — Direct dial (DST)
 
@@ -359,7 +372,7 @@ C8 05 E7 A6 00 00 8D      # hide
 # leading 0x11, then "+498912501600 0"
 ```
 
-> *Source:* Wilhelm `telephone/2d.md`.
+> *Source:* Wilhelm `tel/2d.md`.
 
 ### `0x31` — Menu button (DST)
 
@@ -376,7 +389,7 @@ C8 05 E7 A6 00 00 8D      # hide
 # DIAL layout (0x42), DIGIT function (0x02), digit '7' (0x07)
 ```
 
-> *Source:* Wilhelm `telephone/dial.md:24–51`.
+> *Source:* Wilhelm `tel/dial.md:24–51`.
 
 ---
 
@@ -386,18 +399,18 @@ TEL drives 16+ distinct UI screens through layered combinations of `0x21` / `0x2
 
 | # | Mode | Layout | Notes |
 |---|---|---|---|
-| 1 | Default | — | Fallback / error screen. Flashing text via `0x01` prefix. (`telephone/default.md`) |
-| 2 | Dial | `0x42` | Phone-number entry. Digits, `*`, `#`, backspace. (`telephone/dial.md`) |
-| 3 | Directory | `0x43` | Contact list with field delimiters and pagination. (`telephone/directory.md`) |
-| 4 | Last Numbers | — | Recent-call history. (`telephone/last_numbers.md`) |
-| 5 | Top 8 | `0x80` | Favourite contacts. (`telephone/top_8.md`) |
-| 6 | Info | — | Signal / cost / time properties; uses `0x24`. (`telephone/info.md`) |
-| 7 | PIN | title `0x05` | SIM PIN entry. (`telephone/pin.md`) |
-| 8 | SMS List | `0xF0` | SMS index. (`telephone/list.md`) |
-| 9 | SMS Detail | `0xF1` | SMS message body via `0xA5`. (`telephone/detail.md`, `telephone/sms.md`) |
-| 10 | SOS / Emergency | `0xF1` + title `0xC0` | Emergency call. (`telephone/detail.md`) |
-| 11 | Bluetooth pairing | `0xF0` | BT-device pairing UI. (`telephone/list.md`) |
-| 12–16 | IKE quick contacts | title `0x40`–`0x43` | Cluster-rendered call shortcuts. (`telephone/23.md:53–58`) |
+| 1 | Default | — | Fallback / error screen. Flashing text via `0x01` prefix. (`tel/default.md`) |
+| 2 | Dial | `0x42` | Phone-number entry. Digits, `*`, `#`, backspace. (`tel/dial.md`) |
+| 3 | Directory | `0x43` | Contact list with field delimiters and pagination. (`tel/directory.md`) |
+| 4 | Last Numbers | — | Recent-call history. (`tel/last_numbers.md`) |
+| 5 | Top 8 | `0x80` | Favourite contacts. (`tel/top_8.md`) |
+| 6 | Info | — | Signal / cost / time properties; uses `0x24`. (`tel/info.md`) |
+| 7 | PIN | title `0x05` | SIM PIN entry. (`tel/pin.md`) |
+| 8 | SMS List | `0xF0` | SMS index. (`tel/list.md`) |
+| 9 | SMS Detail | `0xF1` | SMS message body via `0xA5`. (`tel/detail.md`, `tel/sms.md`) |
+| 10 | SOS / Emergency | `0xF1` + title `0xC0` | Emergency call. (`tel/detail.md`) |
+| 11 | Bluetooth pairing | `0xF0` | BT-device pairing UI. (`tel/list.md`) |
+| 12–16 | IKE quick contacts | title `0x40`–`0x43` | Cluster-rendered call shortcuts. (`tel/23.md:42–47`) |
 | Plus: | On-call (foreground), Establishing-call, Voice-recognition feedback, Idle | — | Status overlays driven by `0x2C`. |
 
 The full state-machine and per-screen choreography lives in *subsystems/telephone-ui (planned)*.
@@ -417,9 +430,9 @@ The full state-machine and per-screen choreography lives in *subsystems/telephon
 
 - **TEL ↔ TCU coordination.** Both addresses are present on BMW-Assist-equipped chassis. The exact protocol that splits responsibility (TEL handles voice, TCU handles location-attached emergency SMS?) is undocumented.
 - **`0x2D` Direct Dial compatibility.** Restricted to Motorola HW 06+ and BIT HW 02+. Whether the Everest variant supports it is unclear.
-- **MID vs GT divergence.** MID treats the directory-index field differently (3 MSBs reserved for clear / buffer flags). Wilhelm `telephone/2c.md:37–45` flags this.
-- **Property layouts `0x92`, `0x95`.** MID-only call-cost / call-time variants — mentioned in Wilhelm but not fully documented (Wilhelm `telephone/24.md:36, 40`).
-- **MK3 v40+ / MK4 dial-screen redesign.** Replaces Top-8 as home screen — TEL emulation must maintain session state to return the correct default layout on `0x20`. Wilhelm `telephone/20.md:12–26`.
+- **MID vs GT divergence.** MID treats the directory-index field differently (3 MSBs reserved for clear / buffer flags). Wilhelm `tel/2c.md:42–50` flags this.
+- **Property layouts `0x92`, `0x95`.** MID-only call-cost / call-time variants — mentioned in Wilhelm but not fully documented (Wilhelm `tel/24.md:27, 31`).
+- **MK3 v40+ / MK4 dial-screen redesign.** Replaces Top-8 as home screen — TEL emulation must maintain session state to return the correct default layout on `0x20`. Wilhelm `tel/20.md:12–26`.
 - **Last-Numbers close behaviour.** No `0x31` close event observed — last-written number persists. Marked TBC in Wilhelm.
 
 ---
@@ -433,10 +446,11 @@ The full state-machine and per-screen choreography lives in *subsystems/telephon
 - `firmware/application/handler/handler_ibus.c` — `HandlerIBusTEL*`, `HandlerSetIBusTELStatus`, MFL volume routing.
 
 ### Wilhelm-docs
-- `telephone/20.md, 21.md, 23.md, 24.md, 2b.md, 2c.md, 2d.md, a5.md, a6.md` — primary command pages.
-- `telephone/default.md, pin.md, dial.md, directory.md, last_numbers.md, top_8.md, info.md, list.md, detail.md, sms.md` — per-display-mode pages.
-- `02.md:38–40, 100–105` — variant announce table.
-- `README.md:161` — device-table entry.
+- `tel/20.md, 21.md, 23.md, 24.md, 2b.md, 2c.md, 2d.md, a0.md, a5.md, a6.md, a9.md` — primary command pages (moved from `telephone/` at upstream `7fa1b69`); shared formats in `common/21.md`, `common/22.md`, `common/23.md`, `common/24.md`, `common/a5.md`.
+- `tel/a2.md`, `tel/a4.md` — telematics coordinates and location (moved from `nav/`).
+- `tel/default.md, pin.md, dial.md, directory.md, last_numbers.md, top_8.md, info.md, list.md, detail.md, sms.md` — per-display-mode pages.
+- `common/02.md:42–44, 104–109` — variant announce table.
+- `README.md:164` — device-table entry.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:51` — address.

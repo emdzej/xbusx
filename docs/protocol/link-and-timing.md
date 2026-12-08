@@ -128,9 +128,9 @@ The whole pipeline therefore has a worst-case latency of **3 × 790 ms ≈ 2.4 s
 
 ### Wilhelm's timing coverage
 
-Wilhelm offers very little on timing. The radio↔GT arbitration page (`radio/arbitration.md`) mentions an "~8-second timeout" in one place, but in a UI-state-machine context rather than a wire-level one. None of the numeric values above appear in Wilhelm.
+Wilhelm offers very little on timing. The radio↔GT arbitration page (`rad/arbitration.md`) mentions an "~8-second timeout" in one place, but in a UI-state-machine context rather than a wire-level one. None of the numeric values above appear in Wilhelm.
 
-> *Source:* Wilhelm `radio/46.md` and `radio/arbitration.md` (referenced; not quoted here).
+> *Source:* Wilhelm `rad/46.md` and `rad/arbitration.md` (referenced; not quoted here).
 
 **Resolution:** Use the BlueBus numbers. They're sourced from a working firmware that interoperates with production BMW devices.
 
@@ -156,7 +156,7 @@ bimmerz uses a 500-byte overflow protection (`protocol.ts:155–159`) but otherw
 - `firmware/application/lib/ibus.c:1080–1186` — the canonical TX path, collision handling, RX timeout, and ARQ retry. This is ~100 lines of dense C; the snippets quoted above are the load-bearing ones.
 
 ### Wilhelm-docs
-- `radio/46.md`, `radio/arbitration.md` — UI-state-machine arbitration; the underlying wire-level timing is not described.
+- `rad/46.md`, `rad/arbitration.md` — UI-state-machine arbitration; the underlying wire-level timing is not described.
 
 ### bimmerz
 - `packages/bus/src/protocol.ts:74–161` — RX-side state machine. No collision detection, no ARQ.

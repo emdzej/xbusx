@@ -14,7 +14,7 @@
 
 ## Address
 
-`0x3B`. *Sources:* BlueBus `ibus.h:18`, Wilhelm `README.md:122`, bimmerz `devices.ts:26` — agreed on the address. Wilhelm `README.md` marks it `I`, Wilhelm `address.md:36` marks it `K`; the canonical assignment is **I** (see the systematic-discrepancy section in [`README.md`](README.md)).
+`0x3B`. *Sources:* BlueBus `ibus.h:18`, Wilhelm `README.md:123`, bimmerz `devices.ts:26` — agreed on the address. Wilhelm `README.md` marks it `I`, Wilhelm `address.md:36` marks it `K`; the canonical assignment is **I** (see the systematic-discrepancy section in [`README.md`](README.md)).
 
 ---
 
@@ -62,7 +62,7 @@ The MKIII → MKIII_NEW_UI and MKIV → MKIV_STATIC transitions are gated on sof
 
 ## Announce / Pong
 
-Wilhelm `02.md:81–87` lists two variant signatures for `0x3B`:
+Wilhelm `common/02.md:85–91` lists two variant signatures for `0x3B`:
 
 | Variant | Signature | Frame |
 |---|---|---|
@@ -79,7 +79,7 @@ The signature sits in the high bits of byte 4 (`VARIANT = 0b1111_1000`). After a
 |---|---|---|---|---|
 | `0x20` | Change UI request | RAD `0x68` *or* BMBT `0xF0` | Request a UI-mode change (radio, nav, audio, OBC). | BB `ibus.h:174` |
 | `0x21` | Write — no cursor | broadcast / displays | Write menu text (MKIII +). Overloaded — also used by the radio for MID writes; context disambiguates. | BB `ibus.h:172, 175` |
-| `0x22` | Menu buffer status | broadcast | Notify that a menu buffer has been loaded or cleared. | BB `ibus.h:176` |
+| `0x22` | Text display confirmation | RAD `0x68`, IKE `0x80`, TEL `0xC8` | Completes a buffered run of `0x21` menu-text writes: sent when the first write with the `BUFFER` flag clear arrives. Payload: number of preceding buffered writes, plus a void byte (`0xFF` to RAD / IKE as byte 2; `0x00` to TEL as byte 1, count in byte 2). | BB `ibus.h:176` (`MENU_BUFFER_STATUS`) · W `common/22.md:3–10, 18–40` — agreed |
 | `0x23` | Write title | broadcast | Set the menu title text. | BB `ibus.h:177` |
 | `0x31` | Menu select | broadcast | Forward a menu-item selection (also used for brightness adjustments on some MK generations). | BB `ibus.h:178` · W `gt/05.md:69` |
 | `0x37` | Display radio menu | RAD `0x68` | Forward the radio tone / select menu to the display. | BB `ibus.h:179` |
@@ -92,10 +92,10 @@ The signature sits in the high bits of byte 4 (`VARIANT = 0b1111_1000`). After a
 | `0x61` | Write index TMC | broadcast | Traffic-Message-Channel indexed text. | BB `ibus.h:184` |
 | `0x62` | Write zone | broadcast | Zone / region text. | BB `ibus.h:185` |
 | `0x63` | Write static | broadcast | Static-screen text (MKIV_STATIC only). | BB `ibus.h:186` |
-| `0xA2` | Telematics coordinates | TEL `0xC8` (forwarded from NAV) | GPS latitude / longitude / altitude. 18 bytes. | W `nav/a2.md` · BB `ibus.h:187` |
-| `0xA4` | Telematics location | TEL `0xC8` (forwarded from NAV) | Address string (street / city). 31 bytes. | W `nav/a4.md` · BB `ibus.h:188` |
+| `0xA2` | Telematics coordinates | TEL `0xC8` (forwarded from NAV) | GPS latitude / longitude / altitude. 18 bytes. | W `tel/a2.md` · BB `ibus.h:187` |
+| `0xA4` | Telematics location | TEL `0xC8` (forwarded from NAV) | Address string (street / city). 31 bytes. | W `tel/a4.md` · BB `ibus.h:188` |
 | `0xA5` | Write with cursor | broadcast | Indexed text with cursor position (MKIII). | BB `ibus.h:189` |
-| `0xAA` | Navigation control | NAV `0x7F` | Map scale, POI focus. | W `nav/aa.md` |
+| `0xAA` | Navigation control | NAV `0x7F` | Listed here in earlier drafts. Current Wilhelm documents `0xAA` only from the GTF (`nav/aa.md:3`) and the SES (`ses/aa.md:3`); no source shows the GT sending it. | W `nav/aa.md`, `ses/aa.md` |
 
 ---
 
@@ -103,15 +103,15 @@ The signature sits in the high bits of byte 4 (`VARIANT = 0b1111_1000`). After a
 
 | Cmd | Name | Typical `SRC` | Brief | Sources |
 |---|---|---|---|---|
-| `0x01` | Ping | any | Liveness probe. GT replies with `0x02`. | W `02.md` |
+| `0x01` | Ping | any | Liveness probe. GT replies with `0x02`. | W `common/02.md` |
 | `0x06` | Service-mode reply | BMBT `0xF0` | Diagnostic identity (part number, HW level, MFG date, SW level). | W `bmbt/06.md` |
 | `0x24` | OBC text | IKE `0x80` | Property text (time, date, range, temperature, …) — answer to GT's `0x41` request. | W `ike/24.md` |
-| `0x46` | Request radio UI | RAD `0x68` | The **radio side of arbitration** — priority bit + hide-body flags. | W `radio/46.md` |
+| `0x46` | Request radio UI | RAD `0x68` | The **radio side of arbitration** — priority bit + hide-body flags. | W `rad/46.md` |
 | `0x47` | Soft buttons | BMBT `0xF0` | Info / Select widescreen soft-button events. | W `bmbt/47.md` |
 | `0x48` | Hard buttons | BMBT `0xF0` | Preset / mode / power / tape / tone / radio / band / tel / menu / confirm. | W `bmbt/48.md` |
 | `0x49` | Navigation dial | BMBT `0xF0` | Rotary dial direction + step. | W `bmbt/49.md` |
 | `0x4F` | Monitor control reply | BMBT `0xF0` | BMBT echoes monitor state back. | W `bmbt/4f.md` |
-| `0xD4` | NG-Radio station list | RAD `0x68` | BM54-only buffered station-name list. | W `radio/d4.md` |
+| `0xD4` | NG-Radio station list | RAD `0x68` | BM54-only buffered station-name list. | W `rad/d4.md` |
 
 GT also receives ping (`0x01`) from any peer and replies with `0x02 0x00` Pong (no announce bit set).
 
@@ -178,7 +178,7 @@ The `0x4F` frame uses `IBUS_GT_MONITOR_OFF 0x00` and `IBUS_GT_MONITOR_AT_KL_R 0x
 3B 04 68 45 91 83     # GT background + new-UI + hide — MENU pressed in MK3 new-UI
 ```
 
-> *Source:* Wilhelm `radio/arbitration.md:62`. The full arbitration choreography is in *subsystems/radio-gt-arbitration (planned)*.
+> *Source:* Wilhelm `rad/arbitration.md:62`. The full arbitration choreography is in *subsystems/radio-gt-arbitration (planned)*.
 
 ### `0x40` — OBC input
 
@@ -235,7 +235,7 @@ Two-byte body: property ID + control bitfield.
 7F 14 C8 A2 <signal> <lat:5> <lon:5> <alt:2> <reserved...> <xor>
 ```
 
-> *Source:* Wilhelm `nav/a2.md:14–19`.
+> *Source:* Wilhelm `tel/a2.md:14–19`.
 
 ### `0xA4` — Telematics location (forwarded)
 
@@ -245,7 +245,7 @@ Two-byte body: property ID + control bitfield.
 
 `addr_type` ∈ {`0x01` locale, `0x02` street}. The string is fixed-length 30 bytes (space-padded).
 
-> *Source:* Wilhelm `nav/a4.md:14–19`.
+> *Source:* Wilhelm `tel/a4.md:14–19`.
 
 ### `0x1F` — GPS time (received from NAV)
 
@@ -263,13 +263,13 @@ UTC, 24-hour, packed BCD. Sent at the top of every minute.
 
 **Direction:** GT *or* GTF `0x43` *or* SES `0xB0` → NAV `0x7F`.
 
-Controls map scale, POI focus. Documented in Wilhelm `nav/aa.md:19–25`. Not fully cross-referenced here; see the planned `subsystems/` page on navigation interaction.
+Not a GT message in the current sources: Wilhelm documents a GTF form (`nav/aa.md`) and an SES form (`ses/aa.md`), see [nav](nav.md) and [ses](ses.md#0xaa--ses-navigation-control).
 
 ---
 
 ## Cross-cutting subsystems
 
-- *subsystems/radio-gt-arbitration (planned)* — the `0x45`/`0x46` choreography. **GT's primary cross-device protocol.** The Wilhelm reference at `radio/arbitration.md` is 814 lines of test cases and state machines; this reference will lift the essentials.
+- *subsystems/radio-gt-arbitration (planned)* — the `0x45`/`0x46` choreography. **GT's primary cross-device protocol.** The Wilhelm reference at `rad/arbitration.md` is 814 lines of test cases and state machines; this reference will lift the essentials.
 - *subsystems/obc-display (planned)* — GT forwards user OBC inputs (`0x40`) and OBC control commands (`0x41`) to the IKE, and receives back property text (`0x24`) and booleans (`0x2A`) for rendering.
 - *subsystems/telephone-ui (planned)* — telematics data flow (`0xA2`, `0xA4`) intersects the telephone UI. GT may render or forward.
 
@@ -279,7 +279,7 @@ Controls map scale, POI focus. Documented in Wilhelm `nav/aa.md:19–25`. Not fu
 
 - **Variant detection in practice.** BlueBus uses fixed offsets into the diagnostic ident response. Whether real-world MK1 and very-early-MK2 modules return clean ident responses at those offsets is not documented.
 - **`0x21` overloading.** Used by GT (write-no-cursor), by RAD (C43 screen update), and by RAD (write to MID menu). Source / destination disambiguates, but loggers that key by command byte alone will mix the three.
-- **`0xAA` GTF vs GT semantics.** GTF (rear graphics, `0x43`) can also send `0xAA` to NAV but with reduced scope ("focus navigation applet only"). Wilhelm hints at the difference but does not fully document.
+- **`0xAA` from the GT.** Whether the GT ever sends `0xAA` is unconfirmed; Wilhelm now documents only the GTF and SES forms.
 - **Full `0x46` reply matrix.** The radio can set multiple hide-body flags simultaneously; the cross-product with GT priority bits is not exhaustively mapped.
 - **bimmerz coverage of GT.** Sparse — no dedicated GT device folder at the time of survey. Don't use bimmerz as a GT reference.
 
@@ -300,15 +300,15 @@ Controls map scale, POI focus. Documented in Wilhelm `nav/aa.md:19–25`. Not fu
 - `gt/40.md` — OBC input.
 - `gt/41.md` — OBC control.
 - `gt/45.md` — set radio UI (GT side of arbitration).
-- `radio/arbitration.md` — 814-line treatment of the radio↔GT dance.
+- `rad/arbitration.md` — 814-line treatment of the radio↔GT dance.
 - `nav/1f.md` — GPS time.
-- `nav/a2.md` — telematics coordinates.
-- `nav/a4.md` — telematics location.
+- `tel/a2.md` — telematics coordinates.
+- `tel/a4.md` — telematics location.
 - `nav/aa.md` — navigation control.
-- `nav/ab.md` — navigation view status.
+- `nav/ab.md` — GTF remote-control status.
 - `bmbt/4f.md` — monitor control payload from the BMBT side.
-- `02.md:81–87` — variant announce table.
-- `README.md:122` — device-table entry.
+- `common/02.md:85–91` — variant announce table.
+- `README.md:123` — device-table entry.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:26` — address.

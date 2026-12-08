@@ -1,6 +1,6 @@
 # EWS (0x44) — Drive-Away Protection (Immobiliser)
 
-**Status:** Stub.
+**Status:** Draft.
 
 **Role:** The vehicle immobiliser — Elektronische Wegfahrsperre. Authenticates the ignition key (rolling code) and either enables or blocks the engine ECU. The EWS is the security gatekeeper between the key transponder and the engine.
 
@@ -14,7 +14,7 @@
 
 ## Address
 
-`0x44`. *Sources:* BlueBus `ibus.h:21`, Wilhelm `README.md:126`, Wilhelm `address.md:39`, bimmerz `devices.ts:31` — agreed.
+`0x44`. *Sources:* BlueBus `ibus.h:21`, Wilhelm `README.md:127`, Wilhelm `address.md:40`, bimmerz `devices.ts:31` — agreed.
 
 ---
 
@@ -22,9 +22,9 @@
 
 | Cmd | Name | Typical `DST` | Brief | Sources |
 |---|---|---|---|---|
-| `0x74` | Immobiliser / key status | broadcast | Reports current immobiliser state. Consumed by GM, IKE, and other modules. | BB `ibus.h:148` (`IBUS_CMD_EWS_IMMOBILISER_STATUS`) · W `README.md:281` (Key Status) |
+| `0x74` | Immobiliser status | `0xBF` (global broadcast) | Byte 1: bit 0 immobilisation deactivated, bit 2 valid key detected. Byte 2: EWS transponder key number (`0x00`–`0x04` seen, `0xFF` = none; separate from the remote-key ID in `0x72`). The LCM uses it to detect a key in the ignition. | BB `ibus.h:148` (`IBUS_CMD_EWS_IMMOBILISER_STATUS`) · W `ews/74.md` |
 
-The Wilhelm command index lists `0x73` as "Key Status Request" and `0x74` as "Key Status" (`README.md:280–281`) — typical request / response pair, but no per-command detail pages exist.
+Wilhelm names the pair "Immobiliser Status Request" / "Immobiliser Status" (`README.md:290–291`, `ews/73.md`, `ews/74.md`).
 
 ---
 
@@ -32,15 +32,22 @@ The Wilhelm command index lists `0x73` as "Key Status Request" and `0x74` as "Ke
 
 | Cmd | Name | Typical `SRC` | Brief | Sources |
 |---|---|---|---|---|
-| `0x73` | Key status request | any | Asks EWS for current status. | W `README.md:280` |
+| `0x73` | Immobiliser status request | GM `0x00`, CCM / LCM `0x30` | Fixed payload `00 00 80` (byte meanings unknown). `00 06 44 73 00 00 80 B1`. | W `ews/73.md` |
 
 ---
 
 ## Per-message detail
 
-The byte layout of `0x74` is not documented in the surveyed sources beyond its existence. BlueBus declares the command constant but does not parse the payload bytes.
+### `0x74` — Immobiliser status
 
-> *TBC:* Capture and characterise the `0x74` payload from an E39 / E46 with key in different states (out, in-position-0, in-position-R, etc.).
+```
+44 05 BF 74 00 FF 75    # no key detected
+44 05 BF 74 01 03 88    # immobilisation deactivated, key 3
+44 05 BF 74 04 01 8F    # valid key detected, key 1
+44 05 BF 74 05 01 8E    # valid key + deactivated, key 1
+```
+
+> *Source:* Wilhelm `ews/74.md` (single source; BlueBus declares the command but does not parse the payload).
 
 ---
 
@@ -66,8 +73,8 @@ The byte layout of `0x74` is not documented in the surveyed sources beyond its e
 - `firmware/application/lib/ibus.h:148` — `IBUS_CMD_EWS_IMMOBILISER_STATUS 0x74`.
 
 ### Wilhelm-docs
-- `README.md:126, 280–281` — device-table entry and command-index references.
-- `address.md:39` — older device-table entry.
+- `README.md:127, 290–291` — device-table entry and command-index references.
+- `address.md:40` — older device-table entry.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:31` — address.

@@ -14,15 +14,20 @@
 
 ## Address
 
-`0x6A`. *Sources:* BlueBus `ibus.h:27`, Wilhelm `README.md:139`, bimmerz `devices.ts:38` — agreed.
+`0x6A`. *Sources:* BlueBus `ibus.h:27`, Wilhelm `README.md:141`, bimmerz `devices.ts:38` — agreed.
 
 ---
 
 ## Messages where DSP is `SRC`
 
-Documented coverage is thin. The DSP module emits status / config-acknowledgement frames in response to `0x36` commands, but the exact format is not captured in the surveyed sources.
+| Cmd | Name | Typical `DST` | Brief | Source |
+|---|---|---|---|---|
+| `0x35` | DSP status | GT `0x3B` | Ten data bytes: mode, room, echo (low 3 bits each), then seven EQ bands. Each band byte: bits 7–5 band index (1–7), bit 4 sign (1 = negative), bits 3–0 magnitude (values above 10 clamp to 10). | W `dsp/35.md:3, 15, 21–79` |
 
-> *TBC:* Capture and characterise DSP's outbound messages on a chassis with DSP installed (E38 / E39 Premium audio packages).
+```
+6A 0D 3B 35 05 01 23 08 22 42 61 82 A5 C8 A8
+# mode 5, room 1, echo 3; bands 1–7: +8, +2, +2, +1, +2, +5, +8
+```
 
 ---
 
@@ -30,6 +35,7 @@ Documented coverage is thin. The DSP module emits status / config-acknowledgemen
 
 | Cmd | Name | Typical `SRC` | Brief | Sources |
 |---|---|---|---|---|
+| `0x32` | Volume | RAD `0x68` | Same direction / step encoding as BMBT and MFL volume (bit 0 direction, bits 7–4 steps); the BM54 sends at most three steps per frame. `68 04 6A 32 11 25` = up 1. | W `dsp/32.md:3, 11–30` |
 | `0x36` | Config set | RAD `0x68` | Switch audio input source. Sub-command byte (after `0x36`) selects the source. | BB `ibus.h:117` (`IBUS_DSP_CMD_CONFIG_SET`) |
 
 The radio drives input switching when it changes between its own tuner and an external source (CDC, BlueBus's S/PDIF stream, etc.).
@@ -73,10 +79,10 @@ BlueBus issues `0x36` with `0xA0` (S/PDIF input) when it starts playing Bluetoot
 
 ## Open questions / TBC
 
-- **DSP outbound messages.** What does the DSP send when its config changes, or on power-up? Not documented in any surveyed source.
+- **DSP outbound messages beyond `0x35`.** What the DSP sends on power-up or on config changes is not documented.
 - **Status / error reporting.** Does the DSP emit fault frames on bus errors, missing-input detection, or temperature events?
 - **DSPC (`0xEA`) relationship.** The E38 has a separate DSP Controller at `0xEA`. Is it a parent / coordinator of the `0x6A` audio processor, or a completely independent device? See [`dspc`](dspc.md) *(planned)*.
-- **Wilhelm coverage.** Wilhelm `README.md:139` lists the device but no per-command directory exists under `wilhelm-docs/dsp/`. The page header in Wilhelm's command index does not surface DSP commands; treat DSP as an under-documented module.
+- **Wilhelm coverage.** `dsp/32.md` and `dsp/35.md` exist; `rad/36.md` links `dsp/34.md` (equaliser button) and `dsp/36.md` (DSP control), which do not exist upstream yet. Bits 7–3 of the mode byte are undefined.
 
 ---
 
@@ -89,7 +95,8 @@ BlueBus issues `0x36` with `0xA0` (S/PDIF input) when it starts playing Bluetoot
 - `firmware/application/handler/handler_ibus.c:474, 536, 621` — DSP-switch callsites within the CDC handler.
 
 ### Wilhelm-docs
-- `README.md:139` — device-table entry. No per-command pages.
+- `README.md:141` — device-table entry.
+- `dsp/32.md`, `dsp/35.md` — volume and status (new at upstream `7fa1b69`).
 
 ### bimmerz
 - `packages/bus/src/devices.ts:38` — address.

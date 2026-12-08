@@ -26,7 +26,7 @@ Decoded: `SRC=0x18` (CDC), `LEN=0x04`, `DST=0xBF` (global broadcast), `CMD=0x02`
 
 Re-emit the announce every time ignition transitions from KL-30 → KL-R, and (less critically) on receipt of a `0x01` Ping addressed to `0x18` (in which case reply with `0x02 0x00`, not `0x02 0x01`).
 
-> *Source:* Wilhelm `02.md:126`; BlueBus `ibus.c:1720–1749`.
+> *Source:* Wilhelm `common/02.md:134`; BlueBus `ibus.c:1720–1749`.
 
 ## Step 2 — Wait for the radio's poll
 
@@ -166,11 +166,11 @@ T+5200 ↺                                                      # we start audio
 T+5800 ←  68 05 18 38 00 00 4D                                # radio polls
 T+5800 →  18 0A 68 39 02 09 00 3F 00 01 01 <XOR>              # still playing
 
-T+9100 ←  68 05 18 38 0A 01 47                                # user presses NEXT
+T+9100 ←  68 05 18 38 0A 00 47                                # user presses NEXT
 T+9100 ↺                                                      # we advance track
 T+9100 →  18 0A 68 39 02 09 00 3F 00 01 02 <XOR>              # PLAYING, track 2 now
 
-T+12500 ←  68 05 18 38 01 00 4F                               # user presses MODE → STOP
+T+12500 ←  68 05 18 38 01 00 4C                               # user presses MODE → STOP
 T+12500 →  18 0A 68 39 00 02 00 3F 00 01 02 <XOR>             # we reply: STOP+NOT_PLAYING
 T+12500 →  68 05 6A 36 A1 00 <XOR>                            # switch DSP back to radio
 T+12500 ↺                                                      # we stop audio

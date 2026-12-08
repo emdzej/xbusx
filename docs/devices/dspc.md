@@ -14,7 +14,7 @@
 
 ## Address
 
-`0xEA`. *Sources:* Wilhelm `README.md:168`, Wilhelm `address.md:76`, bimmerz `devices.ts:39` — agreed.
+`0xEA`. *Sources:* Wilhelm `README.md:172`, Wilhelm `address.md:80`, bimmerz `devices.ts:39` — agreed.
 
 BlueBus's `ibus.h` does not declare a `DSPC` device constant — the address is recognised only by Wilhelm and bimmerz.
 
@@ -45,8 +45,8 @@ Not documented in any surveyed source. Wilhelm `README.md` does not surface DSPC
 ## Sources
 
 ### Wilhelm-docs
-- `README.md:168` — device-table entry.
-- `address.md:76` — older device-table entry (K-bus assignment).
+- `README.md:172` — device-table entry.
+- `address.md:80` — older device-table entry (K-bus assignment).
 
 ### bimmerz
 - `packages/bus/src/devices.ts:39` — address (`DSPC`).

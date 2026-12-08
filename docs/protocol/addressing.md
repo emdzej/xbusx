@@ -6,7 +6,7 @@ The I-Bus and K-Bus share a single, flat **8-bit address space**. Every device o
 
 The full canonical address table is in [`../devices/README.md`](../devices/README.md). This page covers the structural categories and routing rules.
 
-> *Sources:* Wilhelm `README.md:102–110` and `address.md:3–10`. Both state the same allocation rules — agreed.
+> *Sources:* Wilhelm `README.md:103–111` and `address.md:3–10`. Both state the same allocation rules — agreed.
 
 ## Source and destination fields
 
@@ -34,18 +34,18 @@ Two destinations are broadcast — every device listens, regardless of bus side:
 | `0xBF` | **GLO** / Global | Used for most state announcements (e.g., IKE ignition status, IKE temperature, GM door state, telephone announce). |
 | `0xFF` | **LOC** / Local | Used in some module-announce (Pong) frames and other broadcasts. |
 
-> *Sources:* BlueBus `ibus.h:35` (`IBUS_DEVICE_GLO 0xBF`), `ibus.h:44` (`IBUS_DEVICE_LOC 0xFF`). Wilhelm `README.md:159, 173` lists both as broadcast (`📣`). bimmerz `devices.ts:49, 63`. Agreed on addresses, divergent on semantics — see the conflict block.
+> *Sources:* BlueBus `ibus.h:35` (`IBUS_DEVICE_GLO 0xBF`), `ibus.h:44` (`IBUS_DEVICE_LOC 0xFF`). Wilhelm `README.md:162, 177` lists them as Global and Local Broadcast (`📣`). bimmerz `devices.ts:49, 63`. Agreed on addresses, divergent on semantics — see the conflict block.
 
 #### `0xBF` vs `0xFF` — distinct or interchangeable?
 
 | Source | Claim | Cite |
 |---|---|---|
 | BlueBus | Two distinct constants named GLO ("Global") and LOC ("Local"). No differential routing or reception logic in firmware. | `ibus.h:35, 44` |
-| Wilhelm | Both marked broadcast (`📣`) without distinguishing them. | `README.md:159, 173` |
+| Wilhelm | Named **Global Broadcast** (`0xBF`) and **Local Broadcast** (`0xFF`) since upstream `7fa1b69` (commit d27ad1f relabelled the per-command pages), matching BlueBus's names. No routing or reception rule given. | `README.md:162, 177` |
 | bimmerz | `GLO: 0xBF`, `LOC: 0xFF` — no semantic comment. | `devices.ts:49, 63` |
 
-**Resolution:** In practice both function as broadcast — every device listens to both, and no source implements differential gateway routing or differential reception. Observed-traffic convention: `0xBF` is more common for state announcements and cross-bus broadcasts; `0xFF` appears in some module-announce frames (e.g., telephone Pong `C8 04 FF 02 31 00`, Wilhelm `02.md:14`). Use `0xBF` unless replicating a specific traffic pattern.
-**Why:** No source documents a formal rule. BlueBus's naming convention ("Global" vs "Local") suggests an intended scope distinction, but neither BlueBus nor any other source enforces it. Treat the choice as a stylistic convention rather than a routing primitive.
+**Resolution:** In practice both function as broadcast — every device listens to both, and no source implements differential gateway routing or differential reception. Observed-traffic convention: `0xBF` is more common for state announcements and cross-bus broadcasts; `0xFF` appears in some module-announce frames (e.g., telephone Pong `C8 04 FF 02 31 00`, Wilhelm `common/02.md:14`). Use `0xBF` unless replicating a specific traffic pattern.
+**Why:** No source documents a formal rule. BlueBus's naming convention ("Global" vs "Local"), now shared by Wilhelm, suggests an intended scope distinction (the GM's `0x72` / `0x78` broadcasts go to Global, BMBT button events to Local — Wilhelm `gm/72.md:3`, `bmbt/48.md:6`), but no source enforces it. Treat the choice as a stylistic convention rather than a routing primitive.
 
 ### Multicast
 
@@ -53,13 +53,13 @@ Two destinations are broadcast — every device listens, regardless of bus side:
 |---|---|---|
 | `0xE7` | **ANZV** / Displays multicast | Group address for display modules; targets MID, BMBT, and the IKE display when relevant. |
 
-> *Sources:* Wilhelm `README.md:166`, BlueBus `ibus.h:41` (`IBUS_DEVICE_ANZV 0xE7`), bimmerz `devices.ts:55`. Agreed.
+> *Sources:* Wilhelm `README.md:170`, BlueBus `ibus.h:41` (`IBUS_DEVICE_ANZV 0xE7`), bimmerz `devices.ts:55`. Agreed.
 
 #### Is `0x53` a multicast address?
 
 | Source | Claim | Cite |
 |---|---|---|
-| Wilhelm `README.md` | "Unconfirmed: Multicast 📣" | `README.md:133` |
+| Wilhelm `README.md` | "Unconfirmed: Multicast 📣" | `README.md:134` |
 | Wilhelm `address.md` | Not listed as an address. | n/a |
 | BlueBus | Not declared as an address; declared as the command byte `IBUS_CMD_LCM_REQ_REDUNDANT_DATA` (`0x53`). | `ibus.h:218` |
 | bimmerz | Not in address table. | n/a |
@@ -81,7 +81,7 @@ The gateway determines forwarding from `DST`:
 - **`DST` on the other bus** ⇒ the IKE re-emits the frame on the other bus.
 - **`DST` = `0xBF` (broadcast)** ⇒ the IKE re-emits on the other bus so recipients on both sides see the frame.
 
-> *Source:* Wilhelm `README.md:72–76`:
+> *Source:* Wilhelm `README.md:73–77`:
 >
 > > "On vehicles equipped with an I-Bus (E38, E39, E53 High) messages to be sent back and forth between the K-Bus and I-Bus have to be transferred via a Gateway. This Gateway is the IKE. The IKE determines by the address of the message recipient whether the message needs to be passed along to the other bus."
 >

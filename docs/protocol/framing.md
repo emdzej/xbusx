@@ -74,7 +74,7 @@ A typical IKE ignition-status frame:
 
 Verification: `0x80 ^ 0x04 = 0x84; ^ 0xBF = 0x3B; ^ 0x11 = 0x2A; ^ 0x00 = 0x2A`. ✓
 
-> *Source:* Frame layout from Wilhelm `02.md` and `ike/11.md`; values consistent with BlueBus's `IBUS_CMD_IKE_IGN_STATUS_RESP` (`ibus.h:193`).
+> *Source:* Frame layout from Wilhelm `common/02.md` and `ike/11.md`; values consistent with BlueBus's `IBUS_CMD_IKE_IGN_STATUS_RESP` (`ibus.h:193`).
 
 ## Size bounds
 

@@ -16,13 +16,13 @@
 | **IKE** | High cluster | E38, E39, E53 (early) | Full OBC. Sensor frame `0x13` is **3 bytes** of payload after `CMD`. BlueBus `IBUS_IKE_TYPE_HIGH 0x0F`. |
 | **IKI** | Later high cluster | E38/E39/E53 produced ~Oct 2001 onwards | Full OBC. Sensor frame `0x13` is **7 bytes** of payload — four extra bytes appended (engine, ACC, DSC, fuel level). Backwards-compatible on the first three bytes. |
 
-> *Sources:* Variant naming and `0x13` length distinction from Wilhelm `ike/13.md:5–9`. Low / high differentiation from BlueBus `ibus.h:565–566` (`IBUS_IKE_TYPE_LOW 0x00`, `IBUS_IKE_TYPE_HIGH 0x0F`). The "PU98 / Sep 97 / Oct 01" boundary for IKE→IKI is described by Wilhelm but not formally dated by any other source.
+> *Sources:* Variant naming and `0x13` length distinction from Wilhelm `ike/13.md:5–7`. Low / high differentiation from BlueBus `ibus.h:565–566` (`IBUS_IKE_TYPE_LOW 0x00`, `IBUS_IKE_TYPE_HIGH 0x0F`). The "PU98 / Sep 97 / Oct 01" boundary for IKE→IKI is described by Wilhelm but not formally dated by any other source.
 
 ---
 
 ## Address
 
-`0x80`. *Sources:* BlueBus `ibus.h:32`, Wilhelm `README.md:146`, bimmerz `devices.ts:44` — agreed.
+`0x80`. *Sources:* BlueBus `ibus.h:32`, Wilhelm `README.md:149`, bimmerz `devices.ts:44` — agreed.
 
 The address is shared across all cluster variants (KOMBI / IKE / IKI); the variant is determined at runtime, not by address.
 
@@ -38,7 +38,7 @@ The cluster announces with command `0x02` after power-up:
 
 Signature byte = `0x01` (plain announce, no variant signalled). The IKE does **not** distinguish KOMBI / IKE / IKI in its announce — variant detection has to come from elsewhere (`0x15` vehicle config, or `0x13` payload length).
 
-> *Source:* Wilhelm `02.md:131`. Confirmed via BlueBus's own use of `IBUS_CMD_MOD_STATUS_RESP 0x02` (`ibus.h:223`).
+> *Source:* Wilhelm `common/02.md:139`. Confirmed via BlueBus's own use of `IBUS_CMD_MOD_STATUS_RESP 0x02` (`ibus.h:223`).
 
 ---
 
@@ -48,16 +48,22 @@ The IKE originates most of the vehicle-state traffic on the bus.
 
 | Cmd | Name | Typical `DST` | Brief | Sources |
 |---|---|---|---|---|
-| `0x02` | Announce / Pong | `BF` (broadcast) | Periodic and reactive identity broadcast. | W `02.md` · BB `ibus.h:223` |
+| `0x02` | Announce / Pong | `BF` (broadcast) | Periodic and reactive identity broadcast. | W `common/02.md` · BB `ibus.h:223` |
 | `0x11` | Ignition status | `BF` (broadcast) | Key position 0..3. Triggers wake of dependent modules. | W `ike/11.md` · BB `ibus.h:193` · bz `parsers.ts:24–30` |
-| `0x13` | Sensors | `BF` (broadcast) | 3- or 7-byte bitfield: handbrake, oil pressure, brake pads, transmission, engine, door, gear, aux vent, etc. | W `ike/13.md` · BB `ibus.h:195` · bz `parsers.ts:32–61` |
+| `0x13` | Sensors | `BF` (broadcast) | 3- or 7-byte bitfield: handbrake, oil pressure, brake pads, transmission, engine, vehicle driving, gear, aux vent, fuel cap, oil level, DSC, etc. | W `ike/13.md` · BB `ibus.h:195` · bz `parsers.ts:32–61` |
 | `0x15` | Vehicle config / Language & Region | `BF` (broadcast) | Chassis-type byte (upper nibble) + locale info. | W `ike/15.md` · BB `ibus.h:197` · bz `parsers.ts:63–77` |
 | `0x17` | Odometer | `BF` (broadcast) | 3-byte little-endian km integer. | W `ike/17.md` · bz `parsers.ts:113–122` |
-| `0x18` | Speed / RPM | `BF` (broadcast) | 1 byte speed (× 2 = km/h), 1 byte RPM (× 100). | BB `ibus.h:198` · bz `parsers.ts:100–111` |
-| `0x19` | Temperature | `BF` (broadcast) | 1 byte ambient (signed °C), 1 byte coolant (°C), 1 byte NA. | W `ike/19.md` · BB `ibus.h:199` |
+| `0x18` | Speed / RPM | `BF` (broadcast) | 1 byte speed (× 2 = km/h, `0xFF` invalid), 1 byte RPM (× 100). | W `ike/18.md` · BB `ibus.h:198` · bz `parsers.ts:100–111` |
+| `0x19` | Temperature | `BF` (broadcast) | 1 byte ambient (signed °C), 1 byte coolant (signed °C, `0x7F` escape), 1 byte coolant extension. | W `ike/19.md` · BB `ibus.h:199` |
 | `0x24` | OBC text | `E7` (displays multicast) | Property-ID + ASCII string. See OBC property table. | W `ike/24.md` · BB `ibus.h:200` · bz `parsers.ts:124–135` |
 | `0x2A` | OBC status | `E7` (displays multicast) | 2-byte bitfield of OBC functional state (memo, timer, limit, code, aux). | W `ike/2a.md` |
-| `0x54` | Redundant data | (various) | VIN, mileage, oil/time service intervals — pushed during the `0x53→0x54→0x55` choreography. | W `ike/54.md` · bz `parsers.ts:5–22` |
+| `0x1B` | IKE text status | CCM `0x30` | Acknowledges the Check Control text channel (`0x00` / `0x01`). | W `lcm/1b.md` |
+| `0x50` | Check Control status request | CCM `0x30` | Asks the CCM / LCM for `0x51`. | W `lcm/50.md` |
+| `0x53` | Redundant data request | LCM `0xD0` | At KL-15; the LCM answers with `0x54`. | W `ike/53.md` · BB `ibus.h:218` |
+| `0x55` | Replicate data | LCM `0xD0` | Pushes the 8 non-VIN redundant-data bytes to the LCM when any interval changes. | W `ike/55.md` · BB `ibus.h:219` |
+| `0x57` | Cluster buttons | `FF` | CHECK press `0x01` / release `0x41`, BC press `0x02`. | W `ike/57.md` |
+| `0x5A` | Cluster indicators request | LCM `0xD0` | Asks for `0x5B` now. | W `lcm/5a.md` |
+| `0x5D` | Instrument backlight request | LCM `0xD0` | Asks for `0x5C`. | W `lcm/5d.md` |
 
 The IKE also forwards traffic between K and I on gateway-equipped chassis; those frames retain their original `SRC` and do not appear as IKE-originated.
 
@@ -67,7 +73,7 @@ The IKE also forwards traffic between K and I on gateway-equipped chassis; those
 
 | Cmd | Name | Typical `SRC` | Brief | Sources |
 |---|---|---|---|---|
-| `0x01` | Ping | (any) | Module-presence check. IKE replies with `0x02`. | W `02.md:60–73` |
+| `0x01` | Ping | (any) | Module-presence check. IKE replies with `0x02`. | W `common/02.md:64–77` |
 | `0x10` | Ignition status request | (any) | Asks IKE to re-broadcast `0x11`. | W `ike/10.md` · BB `ibus.h:192` |
 | `0x12` | Sensors request | (any) | Asks IKE to re-broadcast `0x13`. | W `ike/12.md` · BB `ibus.h:194` |
 | `0x14` | Language/Region request | (any) | Asks IKE for locale info → `0x15`. | W `ike/14.md` · BB `ibus.h:196` |
@@ -77,9 +83,10 @@ The IKE also forwards traffic between K and I on gateway-equipped chassis; those
 | `0x40` | OBC input (text) | GT `0x3B` | Writes an OBC property value (e.g., user-entered time, date, distance) into the cluster. | W `ike/properties.md` (under `0x40`) · BB `ibus.h:201–203` |
 | `0x41` | OBC input (boolean) | GT `0x3B`, BMBT | Request/control flags for OBC properties (request string, request boolean, on/start, off/stop, recalculate, set as current speed). | W `ike/properties.md` (under `0x41`) |
 | `0x44` | Write numeric | various | Writes a numeric value to the cluster display. Sub-commands: clear (`0x20`), x1 (`0x21/0x23`), x10 (`0x29/0x2B`), x100 (`0x25/0x27`). | BB `ibus.h:204, 210–216` |
-| `0x53` | Redundant data request | LCM `0xD0` (typical) | Initiates the redundant-data exchange. | W `ike/53.md` · BB `ibus.h:218` · bz `builders.ts:5–17` |
+| `0x54` | Redundant data | LCM `0xD0` | The LCM's 13-byte reply to the IKE's `0x53`. | W `ike/54.md` · bz `parsers.ts:5–22` |
+| `0x5B` | Cluster indicators | LCM `0xD0` | Lamp state and bulb faults. | W `lcm/5b.md` |
+| `0x5C` | Instrument backlight | LCM `0xD0` | Dimmer level. | W `lcm/5c.md` |
 
-The cluster also receives the cluster-button command `0x57` from itself in some configurations — see Wilhelm `ike/57.md` for the cluster-side button handling.
 
 ---
 
@@ -129,7 +136,7 @@ The gear position is encoded in the upper nibble of byte 2 of the `0x13` sensor 
 
 | Gear | Upper-nibble pattern | Full byte (with lower nibble = 0) | Sources |
 |---|---|---|---|
-| None / not in gear | `0b0000` | `0x00` | W `ike/13.md:126`, BB `ibus.h:567`, bz `ike/types.ts:55` |
+| None / not in gear | `0b0000` | `0x00` | W `ike/13.md:132`, BB `ibus.h:567`, bz `ike/types.ts:55` |
 | Reverse | `0b0001` | `0x10` | W `:128`, BB `:569`, bz `:57` |
 | First | `0b0010` | `0x20` | **See conflict block** |
 | Second | `0b0110` | `0x60` | W `:132`, BB `:572`, bz `:61` |
@@ -147,7 +154,7 @@ To decode: extract upper nibble (`(byte2 >> 4) & 0x0F`) and compare against the 
 
 | Source | Claim | Cite |
 |---|---|---|
-| Wilhelm | `GEAR_FIRST = 0b0010_0000` = `0x20`. Upper-nibble pattern `0b0010`. | `ike/13.md:131` |
+| Wilhelm | `GEAR_FIRST = 0b0010_0000` = `0x20`. Upper-nibble pattern `0b0010`. | `ike/13.md:137` |
 | bimmerz | `FIRST = 0b0010_0000` = `0x20`. Matches Wilhelm. | `ike/types.ts:60` |
 | BlueBus | `IBUS_IKE_GEAR_FIRST 0x10`. Inconsistent with the other gear constants (which use the "extracted nibble" form: `PARK=0x0B`, `REVERSE=0x01`, etc.). `0x10` would mean either the full byte `0x10` (which is `REVERSE` in Wilhelm/bimmerz) or the nibble value `0x10` (which doesn't fit in 4 bits). | `ibus.h:571` |
 
@@ -257,7 +264,7 @@ The OBC carries one byte of state per "property" — time, range, average speed,
 
 | Source | Claim | Cite |
 |---|---|---|
-| Wilhelm | 3 bytes on early IKE (pre Oct 2001); 7 bytes on later IKI. Variant-aware. | `ike/13.md:5–9` |
+| Wilhelm | 3 bytes on early IKE (pre Oct 2001); 7 bytes on later IKI. Variant-aware. | `ike/13.md:5–7` |
 | BlueBus | Length-aware: the handler uses the packet's `LEN` field rather than a fixed assumption. | `handler_ibus.c` (sensor handler not surveyed in detail; behaviour inferred) |
 | bimmerz | Reads byte1, byte2, byte3 only — never reads bytes 4–7. | `ike/parsers.ts:32–61` |
 
@@ -273,12 +280,12 @@ The OBC carries one byte of state per "property" — time, range, average speed,
 | 2 | `0b0000_0100` | `BRAKE_PADS_WORN` | 1 = fault. |
 | 4 | `0b0001_0000` | `TRANSMISSION_FAILSAFE` | 1 = transmission emergency program. |
 
-#### Byte 2 — engine/door/gear
+#### Byte 2 — engine / driving / gear
 
 | Bits | Mask | Name | Meaning |
 |---|---|---|---|
 | 0 | `0b0000_0001` | `ENGINE_RUNNING` | 1 = engine running. |
-| 1 | `0b0000_0010` | `DRIVERS_DOOR_OPEN` | 1 = driver door open (mirrors `0x7A`). |
+| 1 | `0b0000_0010` | `VEHICLE_DRIVING` | 1 = vehicle driving, 0 = stopped. See conflict below. |
 | 4–7 | `0b1111_0000` | `GEAR` | Upper nibble = current gear. See [Gear encoding](#gear-encoding-sensor-byte-2-upper-nibble) above. |
 
 #### Byte 3 — aux
@@ -287,6 +294,7 @@ The OBC carries one byte of state per "property" — time, range, average speed,
 |---|---|---|---|
 | 2 | `0b0000_0100` | `AUX_HEAT` | 1 = auxiliary heating active. |
 | 3 | `0b0000_1000` | `AUX_VENT` | 1 = auxiliary ventilation active. |
+| 5 | `0b0010_0000` | `FUEL_TANK_CAP_OPEN` | 1 = fuel filler cap open (built-in Check Control warning). |
 
 #### Bytes 4–7 (IKI only)
 
@@ -300,10 +308,26 @@ The OBC carries one byte of state per "property" — time, range, average speed,
 | 5 | `0b0000_0010` | `ACC_SENSOR_VIEW` | Active cruise sensor blocked. |
 | 5 | `0b0000_0100` | `ACC_PLEASE_SHIFT` | Never used in production. |
 | 5 | `0b0001_1000` | `ACC_DISTANCE` | 2-bit ACC follow distance. |
+| 6 | `0b0000_0001` | `ENGINE_OIL_LEVEL_LOW` | CAN-derived oil-level warning (LCM coding dependent). |
+| 6 | `0b0000_0010` | `ENGINE_OIL_LEVEL_PREDRIVE` | Second oil-level state (start-up / pre-drive path; name probable). |
+| 6 | `0b0000_0100` | `ENGINE_OIL_LEVEL_SENSOR_FAULT` | Oil-level sensor defect. |
 | 6 | `0b0000_1000` | `DSC_INACTIVE` | Dynamic Stability Control off / faulted. |
+| 6 | `0b0011_0000` | `BFD_REQUEST` | 2-bit request, values 1–3. |
+| 6 | `0b1000_0000` | `CAN_DATA_INVALID` | Qualifier: with CAN-failure evaluation coded, the LCM suppresses the CAN-derived warnings. |
 | 7 | `0b1111_1111` | `FUEL_LEVEL` | Whole byte — interpretation TBC. |
 
-> *Source:* Wilhelm `ike/13.md:35–73, 156–206`.
+> *Source:* Wilhelm `ike/13.md:33–77, 121–258`.
+
+#### `0x13` byte 2 bit 1 — driver's door or vehicle driving
+
+| Source | Claim | Cite |
+|---|---|---|
+| Wilhelm (before `7fa1b69`) | `DRIVERS_DOOR_OPEN` | old `ike/13.md` |
+| Wilhelm (current) | `VEHICLE_DRIVING` (0 stopped, 1 driving) | `ike/13.md:43, 121–126` |
+| xbusx codec (before this revision) | `driverDoorOpen` | `packages/ikbus-commands/src/ike/sensors.ts` — now `vehicleDriving` |
+
+**Resolution:** `VEHICLE_DRIVING`.
+**Why:** Upstream renamed the bit and dropped the door reading; the door state is carried by GM `0x7A`. The IKE example `80 06 BF 13 E0 B1 00 7B` was annotated "door open" from the old name. BlueBus does not decode the bit.
 
 **Example frames:**
 
@@ -312,7 +336,7 @@ The OBC carries one byte of state per "property" — time, range, average speed,
 80 06 BF 13 03 00 00 29   # handbrake + oil-pressure fault, no gear
 80 06 BF 13 03 B0 00 99   # plus PARK
 80 06 BF 13 01 71 00 5A   # handbrake on, engine running, NEUTRAL
-80 06 BF 13 E0 B1 00 7B   # several flags, PARK, engine running, door open
+80 06 BF 13 E0 B1 00 7B   # several flags, PARK, engine running
 
 # High cluster (IKI)
 80 0A BF 13 00 00 00 00 00 00 47 61   # clean, fuel=0x47
@@ -322,7 +346,7 @@ The OBC carries one byte of state per "property" — time, range, average speed,
 80 0A BF 13 01 11 00 00 00 00 46 70   # handbrake, REVERSE, fuel=0x46
 ```
 
-> *Source:* Wilhelm `ike/13.md:17–28`.
+> *Source:* Wilhelm `ike/13.md:15–26`.
 
 ### `0x14` — Language/Region Request · `0x15` — Vehicle Config / Language & Region
 
@@ -377,9 +401,15 @@ The trailing bytes (offset 7 onward in the example) are unidentified — not int
 - `speed_byte` × 2 = vehicle speed in km/h.
 - `rpm_byte` × 100 = engine RPM.
 
-> *Sources:* BlueBus `handler_ibus.c:1051`: `uint16_t speed = pkt[IBUS_PKT_DB1] * 2;`. bimmerz `ike/parsers.ts:102–110`. Agreed.
+- `speed_byte` `0xFF` = invalid.
 
-Wilhelm lists this command in the index (`README.md:227`) but has no dedicated detail page.
+```
+80 05 BF 18 41 19 7A    # 130 km/h, 2500 rpm
+```
+
+Periodic, faster once the vehicle moves; there is no request command. The LCM tests the raw speed byte for zero to tell stationary from moving (lamp monitoring, Check Control, brake-force display).
+
+> *Sources:* BlueBus `handler_ibus.c:1051`: `uint16_t speed = pkt[IBUS_PKT_DB1] * 2;`. bimmerz `ike/parsers.ts:102–110`. Wilhelm `ike/18.md` (new page at upstream `7fa1b69`; adds the `0xFF` invalid value and the LCM use). Agreed.
 
 ### `0x19` — Temperature · `0x1D` — Temperature Request
 
@@ -397,22 +427,33 @@ Wilhelm lists this command in the index (`README.md:227`) but has no dedicated d
 | Offset | Bytes | Field | Meaning |
 |---|---|---|---|
 | 4 | 1 | Ambient | Signed integer, °C. The cluster displays half-degrees on screen but transmits whole numbers, rounded down. |
-| 5 | 1 | Coolant | Integer, °C. |
-| 6 | 1 | NA | Always observed as `0x00`. |
+| 5 | 1 | Coolant | Signed integer, °C, with `0x7F` reserved as an escape (`0xE2` = −30 °C). |
+| 6 | 1 | Coolant extension | Normally `0x00`. Used only when coolant = `0x7F`: bit 7 set → effective `0xFF`; else effective = `0x7F` + extension (127–254 °C). |
 
 **Decoding ambient (signed):** treat the byte as `int8_t`. Equivalent operation used by bimmerz: if `byte > 0x80`, subtract `0xFF` from it.
 
-> *Source:* Wilhelm `ike/19.md:18–31`, bimmerz `ike/parsers.ts:81–97`. Agreed.
+> *Source:* Wilhelm `ike/19.md:20–50`, bimmerz `ike/parsers.ts:81–97` (ambient only).
+
+#### `0x19` coolant — unsigned or signed
+
+| Source | Claim | Cite |
+|---|---|---|
+| Wilhelm (before `7fa1b69`) | Coolant unsigned integer; byte 3 unused | old `ike/19.md` |
+| Wilhelm (current) | Coolant signed with `0x7F` escape; byte 3 extends it above 127 °C | `ike/19.md:28–50` |
+
+**Resolution:** signed with the escape and extension.
+**Why:** The current page gives the decode and a −30 °C example (`80 06 BF 19 0A E2 00 C8`, `ike/19.md:63`); an unsigned reading would give 226 °C. No other source decodes coolant.
 
 **Temperatures are always in Celsius**, even when the cluster's user-facing display is set to Fahrenheit (the conversion happens at the cluster). Locale (`0x15`) does **not** affect the wire format.
 
-> *Source:* Wilhelm `ike/19.md:7–8`.
+> *Source:* Wilhelm `ike/19.md:8–9`.
 
 **Example frames:**
 
 ```
 80 06 BF 19 0F 54 00 7B    # ambient +15 °C, coolant 84 °C
 80 06 BF 19 17 37 00 00    # ambient +23 °C, coolant 55 °C
+80 06 BF 19 0A E2 00 C8    # ambient +10 °C, coolant −30 °C
 ```
 
 ### `0x24` — OBC Text (multicast)
@@ -431,10 +472,10 @@ The cluster *eagerly* publishes OBC text at regular intervals regardless of what
 |---|---|---|---|
 | 3 | 1 | `CMD` | `0x24` |
 | 4 | 1 | Property ID | See [OBC property IDs](#obc-property-ids). |
-| 5 | 1 | Reserved | Always `0x00` in observed traffic. |
+| 5 | 1 | Flags | Usually `0x00`. Bits 1 and 7 are display-control flags (bit 7 seen with property `0x24`); effect unknown. Wilhelm `ike/24.md:48–53`. |
 | 6+ | variable | ASCII string | Fixed length **per property** (e.g., Time is 7 chars). Some properties use special-character bytes — see [`../charset.md`](../charset.md). |
 
-> *Source:* Wilhelm `ike/24.md:18–58`.
+> *Source:* Wilhelm `ike/24.md:18–61`.
 
 **Example frames:**
 
@@ -453,38 +494,78 @@ The cluster *eagerly* publishes OBC text at regular intervals regardless of what
 
 **Direction:** IKE → `0xE7`.
 
-A fixed two-byte bitfield indicating the on/off state of OBC functions. 1 = on, 0 = off.
+A fixed two-byte bitfield of OBC functional state. Byte 1 holds one single bit (bit 0, unknown) and three two-bit state fields; known states are `0` inactive and `1` active, states `2` / `3` unknown. Byte 2 is single bits.
 
-| Byte | Bit | Mask | Name | Meaning |
+| Byte | Bits | Mask | Name | Meaning |
 |---|---|---|---|---|
-| 4 (byte 1) | 5 | `0x20` | MEMO | Memo function on. |
-| 4 | 3 | `0x08` | TIMER | OBC timer running. |
-| 4 | 1 | `0x02` | LIMIT | Speed-limit warning enabled. |
-| 5 (byte 2) | 6 | `0x40` | CODE | Code (immobiliser-style) locked. |
+| 4 (byte 1) | 6–5 | `0x20` | MEMO | Memo on (navigation status-bar icon). |
+| 4 | 4–3 | `0x08` | TIMER | OBC timer running. |
+| 4 | 2 | `0x04` | LIMIT_WARNING | Speed-limit warning active. |
+| 4 | 1 | `0x02` | LIMIT | Speed limit enabled. |
+| 5 (byte 2) | 6 | `0x40` | CODE | Code (anti-theft) locked. |
 | 5 | 5 | `0x20` | AUX_HEATING | Aux. heating on. |
 | 5 | 4 | `0x10` | AUX_TIMER_2 | Aux. timer 2 active. |
 | 5 | 3 | `0x08` | AUX_VENTILATION | Aux. ventilation on. |
 | 5 | 2 | `0x04` | AUX_TIMER_1 | Aux. timer 1 active. |
 
-> *Source:* Wilhelm `ike/2a.md`.
+> *Source:* Wilhelm `ike/2a.md:19–33`. The exact split of byte 1 into two-bit fields beyond the names is Wilhelm's; `LIMIT_WARNING` is new at upstream `7fa1b69`.
 
 ### `0x53` / `0x54` / `0x55` — Redundant data choreography
 
-A three-step exchange used to fetch and replicate the long-term vehicle state (VIN, mileage, service intervals) between the IKE and the LCM.
+A three-step exchange that keeps VIN, mileage and service counters redundant between the cluster and the LCM; a mismatch at KL-15 lights the manipulation dot.
 
-- `0x53` — request, **any → IKE**.
-- `0x54` — response, **IKE → requester**, containing 14+ bytes of packed state.
-- `0x55` — replicate, **IKE → broadcast**, distributing the data to other modules.
+- `0x53` — request, **IKE → LCM** (`80 03 D0 53 00`), at KL-15.
+- `0x54` — response, **LCM → IKE**, exactly 13 data bytes.
+- `0x55` — replicate, **IKE → LCM**, 8 data bytes (`0x54` bytes 5–12, no VIN), whenever an interval changes; the LCM validates the mileage before accepting.
 
-The detailed choreography lives in [`../subsystems/obc-display.md`](../subsystems/obc-display.md). bimmerz's `parseInstrumentClusterRedundantDataResponse` (`ike/parsers.ts:5–22`) is partly broken — the shift operators have mis-precedenced expressions; don't trust the offsets directly.
+**`0x54` layout:**
 
-> *Sources:* Wilhelm `ike/53.md`, `ike/54.md`, `ike/55.md`; BlueBus `ibus.h:218–219`; bimmerz `ike/builders.ts:5–17` (request) and `ike/parsers.ts:5–22` (response, buggy).
+| Bytes | Field | Encoding |
+|---|---|---|
+| 0–4 | VIN suffix | two ASCII letters, then five BCD digits (low nibble of byte 4 discarded): `41 42 12 34 50` = "AB12345" |
+| 5–6 | Mileage | big-endian, 100 km units (`09 86` = 243 800 km) |
+| 7–8 | SII trip counter | big-endian 16-bit counter, one field |
+| 9–10 | Last oil service at | big-endian, 100 km units |
+| 11–12 | Time-inspection counter | big-endian, days |
+
+```
+D0 10 80 54 41 42 12 34 50 09 86 40 46 00 00 04 03 EF
+80 0B D0 55 09 83 40 40 00 00 02 74 F2      # 243 500 km, SII 0x4040, oil 0, 628 days
+```
+
+#### `0x54` bytes 7–8 and the direction of the exchange
+
+| Source | Claim | Cite |
+|---|---|---|
+| Wilhelm (before `7fa1b69`) | Byte 7 unknown (always `0x40`), byte 8 consumed fuel | old `ike/54.md` |
+| Wilhelm (current) | Bytes 7–8 are one 16-bit SII trip counter; must not be split | `ike/54.md:15, 19, 68–78` |
+| xbusx (earlier draft) | `0x53` any → IKE, `0x54` IKE → requester, `0x55` IKE → broadcast | this page, before this revision |
+
+**Resolution:** IKE requests (`0x53`) and replicates (`0x55`) to the LCM; the LCM answers (`0x54`). Bytes 7–8 are one counter.
+**Why:** Wilhelm's frames show the directions (`80 .. D0 53`, `D0 .. 80 54`, `80 .. D0 55`) and BlueBus places `0x53` / `0x54` in the LCM's request / response handling (see [`lcm.md`](lcm.md)). The earlier text here had the roles reversed.
+
+bimmerz's `parseInstrumentClusterRedundantDataResponse` (`ike/parsers.ts:5–22`) has mis-precedenced shifts; don't trust its offsets.
+
+> *Sources:* Wilhelm `ike/53.md`, `ike/54.md:3–96`, `ike/55.md:3–26`; BlueBus `ibus.h:218–219`.
 
 ### `0x57` — Cluster Buttons
 
-**Direction:** IKE → various (typically `0xBF`).
+**Direction:** IKE → `0xFF`. One event byte (not a bitfield):
 
-Carries cluster-button events (BC button on the stalk, reset, etc.). Detail in Wilhelm `ike/57.md`; not folded into this draft.
+| Value | Event |
+|---|---|
+| `0x01` | CHECK pressed |
+| `0x41` | CHECK released |
+| `0x02` | BC (stalk) pressed |
+
+```
+80 04 FF 57 01 2D    # CHECK press
+80 04 FF 57 02 2E    # BC press
+```
+
+The LCM uses CHECK to step through stored Check Control warnings (or show "CHECK CONTROL OK" when none) and BC to clear the current one in its idle states. High cluster only.
+
+> *Source:* Wilhelm `ike/57.md:3–57`. Wilhelm labels `0xFF` "Global Broadcast" on this page, against its own device table (`0xFF` = Local Broadcast, `README.md:177`).
 
 ### `0x40` — OBC Input · `0x41` — OBC Control · `0x42` — OBC Remote
 
@@ -523,7 +604,7 @@ Full choreography lives in [`../subsystems/obc-display.md`](../subsystems/obc-di
 | IKE (high, early) | `IBUS_IKE_TYPE_HIGH 0x0F` (BlueBus). Vehicle-config nibble `0x0`. Produced pre-Oct 2001. | E38, E39, E53 High | `0x13` payload is 3 bytes. Full OBC. |
 | IKI (high, late) | Same nibble as IKE (`0x0`). Distinguished only by `0x13` payload length (7 bytes). | E38, E39 produced ~Oct 2001 onwards; some E53 | `0x13` payload is 7 bytes; bytes 4–7 carry engine, ACC, DSC, fuel level. |
 
-> *Source:* BlueBus `ibus.h:565–566`, `handler_ibus.c:1087–1117` for the low/high distinction; Wilhelm `ike/13.md:5–9` for the IKE/IKI 3-byte→7-byte transition.
+> *Source:* BlueBus `ibus.h:565–566`, `handler_ibus.c:1087–1117` for the low/high distinction; Wilhelm `ike/13.md:5–7` for the IKE/IKI 3-byte→7-byte transition.
 
 **Practical detection:**
 
@@ -537,7 +618,7 @@ Full choreography lives in [`../subsystems/obc-display.md`](../subsystems/obc-di
 - **`IBUS_IKE_GEAR_FIRST 0x10` in BlueBus** disagrees with Wilhelm/bimmerz (`0x20`). Almost certainly a typo. Needs a real traffic capture from an automatic in 1st gear hold to settle. *(See conflict block above.)*
 - **`0x14` / `0x15` byte format** is not fully documented here. BlueBus's `HandlerIBusIKEVehicleConfig` (`handler_ibus.c:1087–1117`) reads only the upper nibble of `DB1`; the remaining bytes carry locale information per Wilhelm but haven't been folded in.
 - **`0x18` Speed/RPM** has no dedicated Wilhelm page despite appearing in the README index. Confirm: are there other byte slots in the frame beyond `DB1` (speed) and `DB2` (rpm)?
-- **`0x19` "NA" trailing byte** is always observed as `0x00`. Wilhelm hedges with "I've not seen any logs to suggest this byte has any use" (`ike/19.md:39–41`). Maintain the field as opaque until evidence of otherwise.
+- **`0x19` "NA" trailing byte** is always observed as `0x00`. Wilhelm hedges with "I've not seen any logs to suggest this byte has any use" (`ike/19.md:41–50`). Maintain the field as opaque until evidence of otherwise.
 - **`0x17` trailing bytes** (offsets 7+) are unidentified. Could be timestamp, service interval, or filler. Worth a focused investigation.
 - **Variant detection at runtime** — BlueBus reads `0x15` upper nibble. Is there an earlier signal that lets a module make a guess before the IKE has responded? The Pong (`0x02`) does not distinguish variants.
 - **bimmerz parser bugs** — both `parseInstrumentClusterRedundantDataResponse` and `parseInstrumentClusterOdometerResponse` have JavaScript operator-precedence bugs (`a << 8 + b` parses as `a << (8 + b)`). The constants are correct, but bimmerz output for these specific commands cannot be trusted.
@@ -558,7 +639,7 @@ Full choreography lives in [`../subsystems/obc-display.md`](../subsystems/obc-di
 
 ### Wilhelm-docs
 
-- `02.md:131` — IKE announce frame.
+- `common/02.md:139` — IKE announce frame.
 - `ike/10.md`, `ike/11.md` — ignition request and broadcast.
 - `ike/12.md`, `ike/13.md` — sensor request and the 3-byte / 7-byte sensor frame (IKE vs IKI).
 - `ike/14.md`, `ike/15.md` — language & region (page not folded into this draft).

@@ -8,7 +8,7 @@
 
 ## Address
 
-`0x9D`. *Sources:* Wilhelm `README.md:151` — agreed (only Wilhelm `README.md` lists this address; `address.md` and BlueBus and bimmerz do not).
+`0x9D`. *Sources:* Wilhelm `README.md:154` — agreed (only Wilhelm `README.md` lists this address; `address.md` and BlueBus and bimmerz do not).
 
 ## Messages
 
@@ -19,4 +19,4 @@ No per-command documentation in surveyed sources.
 ## Sources
 
 ### Wilhelm-docs
-- `README.md:151` — device-table entry (only listed here).
+- `README.md:154` — device-table entry (only listed here).

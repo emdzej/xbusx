@@ -16,7 +16,7 @@ BMW abbreviation **ALWR** ("Automatische Leuchtweitenregulierung"); also referre
 
 ## Address
 
-`0x9A`. *Sources:* Wilhelm `README.md:147` (`ALWR`), Wilhelm `address.md:59` (`LWR`), bimmerz `devices.ts:9` (`HAC`) — agreed on address; name varies. BlueBus does not declare a constant.
+`0x9A`. *Sources:* Wilhelm `README.md:150` (`ALWR`), Wilhelm `address.md:62` (`LWR`), bimmerz `devices.ts:9` (`HAC`) — agreed on address; name varies. BlueBus does not declare a constant.
 
 ---
 
@@ -44,8 +44,8 @@ No per-command documentation exists in the surveyed sources.
 ## Sources
 
 ### Wilhelm-docs
-- `README.md:147` — device-table entry (`ALWR`).
-- `address.md:59` — older device-table entry (`LWR`).
+- `README.md:150` — device-table entry (`ALWR`).
+- `address.md:62` — older device-table entry (`LWR`).
 
 ### bimmerz
 - `packages/bus/src/devices.ts:9` — address (`HAC`).

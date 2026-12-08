@@ -14,7 +14,7 @@
 
 ## Address
 
-`0xE8`. *Sources:* Wilhelm `README.md:167`, Wilhelm `address.md:75`, bimmerz `devices.ts:56` — agreed. BlueBus does not declare an `IBUS_DEVICE_RLS` constant.
+`0xE8`. *Sources:* Wilhelm `README.md:171`, Wilhelm `address.md:79`, bimmerz `devices.ts:56` — agreed. BlueBus does not declare an `IBUS_DEVICE_RLS` constant.
 
 ---
 
@@ -22,9 +22,12 @@
 
 | Cmd | Name | Typical `DST` | Brief | Sources |
 |---|---|---|---|---|
-| `0x59` | Light sensor status | LCM `0xD0` | Reports light intensity + on/off recommendation + reason (twilight / darkness / rain / tunnel / garage). | W `rls/59.md` |
+| `0x58` | Wiper interval data | GM `0x00` | Bytes 1–2: little-endian interval count in 100 ms steps (`0x0000` treated as `0x0001`; `0x7FFF` = no interval yet, during initialisation). A third byte may follow; the GM ignores it. | W `rls/58.md` |
+| `0x59` | Rain / driving-light status | LCM `0xD0` | Brightness level, sensor fault, automatic-light request + reason (twilight / darkness / rain / tunnel / garage). | W `rls/59.md` |
 
-The Wilhelm command index also lists `0x58` and `0x75` as "RLS → GM (TBC)" (`README.md:270, 282`), and `0x77` as "GM → RLS (TBC)" (`README.md:284`). No detail pages exist for those three commands.
+| `0x75` | Wiper status request | GM `0x00` | `E8 03 00 75 9E`; the GM answers with `0x77`. | W `gm/75.md` |
+
+The wiper exchange with the GM is `0x75` (request), `0x77` (GM wiper status) and `0x58` (RLS interval).
 
 ---
 
@@ -32,33 +35,36 @@ The Wilhelm command index also lists `0x58` and `0x75` as "RLS → GM (TBC)" (`R
 
 | Cmd | Name | Typical `SRC` | Brief | Sources |
 |---|---|---|---|---|
-| `0x77` | (TBC) | GM `0x00` | Documented only in Wilhelm's command index, no detail page. | W `README.md:284` |
+| `0x56` | Rain / driving-light status request | LCM `0xD0` | `D0 03 E8 56 6D`; RLS answers with `0x59`. | W `rls/56.md` |
+| `0x77` | Wiper status | GM `0x00` | GM wiper-stalk / potentiometer state, sent back to the RLS. See [gm](gm.md). | W `gm/77.md` |
 
 ---
 
 ## Bit fields and enums
 
-### `0x59` — Light sensor status (2 bytes)
+### `0x59` — Rain / driving-light status (2 bytes)
 
 **Byte 1:**
 
 | Mask | Field | Meaning |
 |---|---|---|
-| `0b0111_0000` | INTENSITY | Light-level steps (see below). |
-| `0b0000_0001` | LIGHT_STATE | `0` = lights off, `1` = lights on. |
+| `0b0111_0000` | BRIGHTNESS_LEVEL | Ambient light level (see below). |
+| `0b0000_0010` | SENSOR_FAULT | `1` = RLS sensor fault / failsafe; `0` = sensor OK. |
+| `0b0000_0001` | LIGHT_STATE | Automatic-light request: `1` = parking + low beam on, `0` = off. |
 
-**Intensity levels (`INTENSITY` mask):**
+**Brightness levels:**
 
 | Value | Meaning |
 |---|---|
-| `0x10` | Level 1 (brightest / least dim). |
-| `0x20` | Level 2. |
-| `0x30` | Level 3. |
-| `0x40` | Level 4. |
-| `0x50` | Level 5. |
-| `0x60` | Level 6 (darkest measured). |
+| `0x10` | Darkest |
+| `0x20` | Dark |
+| `0x30` | Medium |
+| `0x40` | Bright |
+| `0x50` | Brightest |
 
-**Byte 2 — Reason mask `0b0001_1111`:**
+Thresholds are coding / calibration dependent.
+
+**Byte 2 — Reason mask `0b0001_1111`:** the LCM accepts it but does not use it for the light decision.
 
 | Mask | Reason |
 |---|---|
@@ -68,7 +74,17 @@ The Wilhelm command index also lists `0x58` and `0x75` as "RLS → GM (TBC)" (`R
 | `0x08` | TUNNEL |
 | `0x10` | GARAGE |
 
-> *Source:* Wilhelm `rls/59.md:13–50`.
+#### `0x59` brightness scale — direction
+
+| Source | Claim | Cite |
+|---|---|---|
+| Wilhelm (before `7fa1b69`) | `INTENSITY` levels `0x10`–`0x60`; xbusx read `0x10` as brightest | old `rls/59.md` |
+| Wilhelm (current) | `BRIGHTNESS_LEVEL`: `0x10` darkest … `0x50` brightest; no `0x60` | `rls/59.md:31, 39–47` |
+
+**Resolution:** `0x10` = darkest, `0x50` = brightest.
+**Why:** The current page names every level and adds the LCM's use of the frame; the examples fit it (`30 00` / `50 00` lights off, `31 02` lights on in darkness, `rls/59.md:23`). No other source covers `0x59`.
+
+> *Source:* Wilhelm `rls/59.md:27–70`.
 
 ---
 
@@ -87,12 +103,13 @@ E8 05 D0 59 <byte1> <byte2> <xor>
 **Example frames:**
 
 ```
-E8 05 D0 59 50 00 34       # intensity 5, lights off, no specific reason
-E8 05 D0 59 32 02 54       # intensity 3, lights on, reason = darkness
-E8 05 D0 59 11 01 74       # intensity 1, lights on, reason = twilight
+E8 05 D0 59 50 00 34       # brightest, lights off
+E8 05 D0 59 31 02 57       # medium, lights on, reason = darkness
+E8 05 D0 59 11 01 74       # darkest, lights on, reason = twilight
+E8 05 D0 59 51 08 3D       # brightest, lights on, reason = tunnel
 ```
 
-> *Source:* Wilhelm `rls/59.md:7–11`.
+> *Source:* Wilhelm `rls/59.md:15–23`.
 
 ---
 
@@ -105,7 +122,7 @@ E8 05 D0 59 11 01 74       # intensity 1, lights on, reason = twilight
 
 ## Open questions / TBC
 
-- **`0x58`, `0x75`, `0x77`.** Wilhelm's command index references these but provides no detail. Likely a status / acknowledgement exchange with the GM. Capture and characterise.
+- **Wiper exchange on a car.** `0x58`, `0x75`, `0x77` are now documented (Wilhelm `rls/58.md`, `gm/75.md`, `gm/77.md`) from GM firmware, not captures.
 - **Wiper-control commands.** The RLS is the rain-sensing input but it doesn't drive the wiper motor directly — there must be a separate channel (probably K-bus to the body module) for wiper activation. Out of scope for the surveyed sources.
 
 ---
@@ -114,8 +131,8 @@ E8 05 D0 59 11 01 74       # intensity 1, lights on, reason = twilight
 
 ### Wilhelm-docs
 - `rls/59.md` — light-sensor status response.
-- `README.md:167, 270, 282, 284` — device-table entry and command-index hooks.
-- `address.md:75` — older device-table entry.
+- `README.md:171, 279, 292, 294` — device-table entry and command-index hooks.
+- `address.md:79` — older device-table entry.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:56` — address.

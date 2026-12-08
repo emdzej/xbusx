@@ -12,7 +12,7 @@
 
 ## Address
 
-`0x7F`. *Sources:* BlueBus `ibus.h:31` (`IBUS_DEVICE_NAVE`), Wilhelm `README.md:145`, Wilhelm `address.md:57`, bimmerz `devices.ts:43` (`NAVE`) — agreed.
+`0x7F`. *Sources:* BlueBus `ibus.h:31` (`IBUS_DEVICE_NAVE`), Wilhelm `README.md:148`, Wilhelm `address.md:60`, bimmerz `devices.ts:43` (`NAVE`) — agreed.
 
 (The Japanese-spec variant is at `0xBB` — see [`naj.md`](naj.md).)
 
@@ -20,7 +20,7 @@
 
 ## Announce / Pong
 
-Wilhelm `02.md:88–93` lists two variant signatures for `0x7F`:
+Wilhelm `common/02.md:92–97` lists two variant signatures for `0x7F`:
 
 | Variant | Signature | Frame |
 |---|---|---|
@@ -29,7 +29,7 @@ Wilhelm `02.md:88–93` lists two variant signatures for `0x7F`:
 
 The BMW Assist variant configures the telephone (TCU) and may affect MRS / impact-notification behaviour.
 
-> *Source:* Wilhelm `02.md:88–96`.
+> *Source:* Wilhelm `common/02.md:92–100`.
 
 ---
 
@@ -38,9 +38,10 @@ The BMW Assist variant configures the telephone (TCU) and may affect MRS / impac
 | Cmd | Name | Typical `DST` | Brief | Sources |
 |---|---|---|---|---|
 | `0x1F` | GPS time | IKE `0x80` | UTC, 24-hour, packed BCD, broadcast at the top of each minute. | W `nav/1f.md` |
-| `0xA2` | Telematics coordinates | TEL `0xC8` | GPS lat / lon / altitude. 18-byte fixed payload. | W `nav/a2.md` · BB `ibus.h:592` |
-| `0xA4` | Telematics location | TEL `0xC8` | Address string (street / city). 31-byte fixed payload. | W `nav/a4.md` · BB `ibus.h:593` |
-| `0xAB` | Navigation view status | GTF `0x43` | NAV reports nav / radio focus state. | W `nav/ab.md` |
+| `0xA2` | Telematics coordinates | TEL `0xC8` | GPS lat / lon / altitude. 18-byte fixed payload. | W `tel/a2.md` · BB `ibus.h:592` |
+| `0xA4` | Telematics location | TEL `0xC8` | Address string (street / city). 31-byte fixed payload. | W `tel/a4.md` · BB `ibus.h:593` |
+| `0xAB` | GTF remote-control status | GTF `0x43` | One enumerated byte: `0x00` / `0x01` session entered outside / inside the GTF navigation views, `0x10` / `0x11` control context inactive / active, `0x20` latched view state released, `0x21` main menu. | W `nav/ab.md:3, 30–35` |
+| `0xAF` | SES navigation status | SES `0xB0` | Reply to SES `AA 07 00`: `0x04` / `0x01`. | W `ses/af.md:3, 24–29` |
 
 ---
 
@@ -48,7 +49,7 @@ The BMW Assist variant configures the telephone (TCU) and may affect MRS / impac
 
 | Cmd | Name | Typical `SRC` | Brief | Sources |
 |---|---|---|---|---|
-| `0xAA` | Navigation control | GT `0x3B`, GTF `0x43`, SES `0xB0` | Map scale, POI focus, voice silence, route to fuel. | W `nav/aa.md` · BB `ibus.h:544` (`IBUS_SES_CMD_NAV_CTRL`) |
+| `0xAA` | Navigation control | GTF `0x43`, SES `0xB0` | From the GTF: any non-empty payload focuses the navigation applet (`43 04 7F AA 00 92`). From the SES: views, voice guidance, map scale, POI search — see [ses](ses.md#0xaa--ses-navigation-control). | W `nav/aa.md:3–15`, `ses/aa.md` · BB `ibus.h:544` (`IBUS_SES_CMD_NAV_CTRL`) |
 
 ---
 
@@ -63,7 +64,6 @@ See [`gt.md`](gt.md#0x1f--gps-time-received-from-nav) for `0x1F`, [`gt.md`](gt.m
 
 ## Open questions / TBC
 
-- **`0xAB` NAV view status.** Wilhelm has a page (`nav/ab.md`) that wasn't surveyed in depth in this draft. Fold in.
 - **Route guidance audio cue protocol.** How does NAV ask the radio / DSP to attenuate music for a voice cue?
 
 ## Sources
@@ -74,9 +74,11 @@ See [`gt.md`](gt.md#0x1f--gps-time-received-from-nav) for `0x1F`, [`gt.md`](gt.m
 - `firmware/application/lib/ibus.h:544–548` — SES → NAV `0xAA` constants.
 
 ### Wilhelm-docs
-- `02.md:88–96` — variant announce frames.
-- `nav/1f.md`, `nav/a2.md`, `nav/a4.md`, `nav/aa.md`, `nav/ab.md` — per-command pages.
-- `README.md:145` — device-table entry.
+- `common/02.md:92–100` — variant announce frames.
+- `nav/1f.md`, `nav/aa.md` (GTF navigation control), `nav/ab.md` (GTF remote-control status) — per-command pages.
+- `tel/a2.md`, `tel/a4.md` — telematics coordinates / location (moved from `nav/` at upstream `7fa1b69`).
+- `ses/aa.md`, `ses/af.md` — SES navigation control and status.
+- `README.md:148` — device-table entry.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:43` — address (`NAVE`).

@@ -120,4 +120,4 @@ The 2001+ extended frame (14 bytes) is **never broken by sending a 10-byte one**
 - BlueBus `handler_ibus.c:438–588` — the `HandlerIBusCDCStatus` dispatcher and the per-sub-command branching.
 - BlueBus `ui/cd53.c` — UI emulation that drives the radio side.
 - Wilhelm `cdc/39.md` — `0x39` status detail.
-- Wilhelm `02.md:126` — CDC announce.
+- Wilhelm `common/02.md:134` — CDC announce.

@@ -1,6 +1,6 @@
 # EHC (0xAC) — Electronic Height Control
 
-**Status:** Stub.
+**Status:** Draft.
 
 **Role:** The self-levelling air-suspension controller — Elektronische Höhenstand-Kontrolle. Maintains constant ride height under load by controlling the air-spring compressor and valves. Used on E38, E39 wagon, and chassis with the heavy-load option.
 
@@ -14,15 +14,21 @@
 
 ## Address
 
-`0xAC`. *Sources:* Wilhelm `README.md:155`, Wilhelm `address.md:63`, bimmerz `devices.ts:4` — agreed. BlueBus does not declare an EHC constant.
+`0xAC`. *Sources:* Wilhelm `README.md:158`, Wilhelm `address.md:66`, bimmerz `devices.ts:4` — agreed. BlueBus does not declare an EHC constant.
 
 ---
 
 ## Messages
 
-The Wilhelm command index lists `0x61` as "EHC → GLO (TBC)" (`README.md:276`) — a status broadcast — but no detail page exists.
+| Cmd | Name | Direction | Brief | Source |
+|---|---|---|---|---|
+| `0x61` | EHC status | EHC → `0xBF` (global broadcast) | One byte used by the LCM: bit 0 = self-levelling suspension active / normal (`0x01` observed normally); clear = the LCM reports the suspension inactive. | W `ehc/61.md` (`README.md:285`) |
 
-> *TBC:* Capture and characterise `0x61` from EHC. Likely carries current ride height + compressor state.
+```
+AC 04 BF 61 01 77
+```
+
+> *TBC:* whether other bits carry ride height or compressor state.
 
 ---
 
@@ -32,7 +38,7 @@ The Wilhelm command index lists `0x61` as "EHC → GLO (TBC)" (`README.md:276`) 
 AC 04 BF 02 01 14
 ```
 
-> *Source:* Wilhelm `02.md:132`.
+> *Source:* Wilhelm `common/02.md:140`.
 
 ---
 
@@ -52,9 +58,9 @@ AC 04 BF 02 01 14
 ## Sources
 
 ### Wilhelm-docs
-- `README.md:155, 276` — device-table entry, command-index hook.
-- `address.md:63` — older device-table entry.
-- `02.md:132` — announce frame.
+- `README.md:158, 285` — device-table entry, command-index hook.
+- `address.md:66` — older device-table entry.
+- `common/02.md:140` — announce frame.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:4` — address.

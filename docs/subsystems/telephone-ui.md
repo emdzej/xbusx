@@ -24,7 +24,7 @@ This page is the choreography. Per-byte detail lives on [`devices/tel.md`](../de
 | 12–16 | **IKE quick contacts** | title `0x40`–`0x43` | Cluster-rendered call shortcuts on the high-cluster IKE. |
 | Overlay | **On-call / Establishing / Voice / Idle** | (none — `0x2C` driven) | Status overlays driven by the telephone status bitfield. |
 
-> *Source:* Wilhelm `telephone/default.md`, `dial.md`, `directory.md`, `last_numbers.md`, `top_8.md`, `info.md`, `pin.md`, `list.md`, `detail.md`, `sms.md`. Per-display detail is per-file.
+> *Source:* Wilhelm `tel/default.md`, `dial.md`, `directory.md`, `last_numbers.md`, `top_8.md`, `info.md`, `pin.md`, `list.md`, `detail.md`, `sms.md`. Per-display detail is per-file.
 
 ## The state-bit hierarchy
 
@@ -99,7 +99,7 @@ SMS messages can exceed the per-frame body capacity. The TEL handles this by:
 
 The detail layout has six text lines (`IBUS_TEL_DETAIL_LINE_0..5` = `0x40..0x45`) and four buttons (back / left / centre / right at `0x50..0x53`). The TEL fills each line independently with separate `0xA5` writes.
 
-> *Source:* Wilhelm `telephone/a5.md`, `telephone/detail.md`. BlueBus `ibus.h:426–437` for the detail-index constants.
+> *Source:* Wilhelm `tel/a5.md`, `tel/detail.md`. BlueBus `ibus.h:426–437` for the detail-index constants.
 
 ## Bluetooth pairing UI (BlueBus-specific)
 
@@ -109,7 +109,7 @@ When BlueBus is impersonating an Everest variant (`0x38` signature), it uses the
 2. Each device gets a row, with the BT MAC / name as the label.
 3. Selection drives a BlueBus-internal pair-with-this-device action via callbacks.
 
-> *Source:* Wilhelm `telephone/list.md`; BlueBus impersonation logic in `handler_ibus.c`.
+> *Source:* Wilhelm `tel/list.md`; BlueBus impersonation logic in `handler_ibus.c`.
 
 ## IKE quick contacts
 
@@ -121,7 +121,7 @@ C0 0B 80 23 42 20 4A 65 72 72 79 ...    # "Jerry" — IKE quick contact
 
 Note the destination: `0x80` (IKE) not `0xC0` (MID). The IKE itself renders this in a dedicated OBC slot.
 
-> *Source:* Wilhelm `telephone/23.md:53–58, 102`.
+> *Source:* Wilhelm `tel/23.md:42–47, 84`.
 
 ## Display vs status separation
 
@@ -139,15 +139,15 @@ This means a chassis with both a GT and a MID will have both displays' icons in 
 
 ## Open questions / TBC
 
-- **Last Numbers exit behaviour.** Wilhelm `telephone/last_numbers.md` notes the TEL doesn't emit a `0x31` close event when the user navigates away — the last-written number persists on display until the next `0x21`. Unclear if this is by design or a bug.
+- **Last Numbers exit behaviour.** Wilhelm `tel/last_numbers.md` notes the TEL doesn't emit a `0x31` close event when the user navigates away — the last-written number persists on display until the next `0x21`. Unclear if this is by design or a bug.
 - **Direct dial `0x2D` compatibility.** Restricted to Motorola HW 06+ and BIT HW 02+. Whether the Everest / Bluetooth variant supports it is undocumented.
-- **MK3 v40+ Top-8 redesign.** MK3 with the new UI (v40+) replaces Top-8 as the home screen with a redesigned Dial layout. The TEL session-state across this change is fragile; Wilhelm `telephone/20.md:12–26` flags it.
-- **MID divergence.** MID treats some byte positions in `0x21` differently from GT — 3 MSBs reserved for clear / buffer flags on MID per Wilhelm `telephone/2c.md:37–45`. Not exhaustively documented.
+- **MK3 v40+ Top-8 redesign.** MK3 with the new UI (v40+) replaces Top-8 as the home screen with a redesigned Dial layout. The TEL session-state across this change is fragile; Wilhelm `tel/20.md:12–26` flags it.
+- **MID divergence.** MID treats some byte positions in `0x21` differently from GT — 3 MSBs reserved for clear / buffer flags on MID per Wilhelm `tel/2c.md:42–50`. Not exhaustively documented.
 
 ## Sources
 
 - [`devices/tel.md`](../devices/tel.md) — primary source.
-- Wilhelm `telephone/*.md` — per-mode pages.
-- Wilhelm `02.md:100–105` — telephone variant signatures.
+- Wilhelm `tel/*.md` — per-mode pages.
+- Wilhelm `common/02.md:104–109` — telephone variant signatures.
 - BlueBus `ibus.h:405–507` — TEL constant block.
 - BlueBus `handler_ibus.c` — `HandlerSetIBusTELStatus`, MFL volume routing, the Everest impersonation.

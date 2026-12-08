@@ -57,11 +57,13 @@ This is a default, not a hard rule. Specific topics override it; see the per-sou
 
 ### Structure
 
-- `README.md` — top-level index, chassis matrix, glossary, device table (111–173), command index (211–305), feature groupings.
+- `README.md` — top-level index, chassis matrix, glossary, device table (112–177), command index (215–319), feature groupings.
 - `address.md` — older alternative device table (minor differences from `README.md` — see [`devices/README.md`](devices/README.md)).
 - `guide.md` — the doc-format template the project uses for its own per-command pages.
-- Per-device subdirectories: `bmbt/`, `cdc/`, `gm/`, `gt/`, `ike/`, `lcm/`, `mfl/`, `nav/`, `radio/`, `rls/`, `telephone/`. Each known command has its own `<hex>.md` page.
-- `radio/arbitration.md` — 814-line treatment of radio ↔ GT UI contention.
+- Per-device subdirectories: `bmbt/`, `cdc/`, `cid/`, `dsp/`, `ehc/`, `ews/`, `fmbt/`, `gm/`, `gt/`, `ihka/`, `ike/`, `lcm/`, `mfl/`, `mrs/`, `nav/`, `onl/`, `rad/`, `rdc/`, `rls/`, `ses/`, `shd/`, `tcu/`, `tel/`, `vid/`. Each known command has its own `<hex>.md` page.
+- `common/` — commands used by several devices: `01` ping, `02` announce / pong, `21`–`24`, `a5`.
+- `rad/arbitration.md` — 814-line treatment of radio ↔ GT UI contention.
+- Line numbers in this reference are at upstream commit `7fa1b69` (2026-10-30). That commit renamed `radio/` → `rad/`, `telephone/` → `tel/` and `02.md` → `common/02.md`, and moved `nav/a2.md`, `nav/a4.md` to `tel/`.
 - `ike/charset/` — I-Bus character encoding.
 
 ### Authoritative for
@@ -79,7 +81,7 @@ This is a default, not a hard rule. Specific topics override it; see the per-sou
 - Internal contradictions between `README.md` and `address.md`. The README is more recent and more contextual; prefer it unless `address.md` says something the README omits.
 - ~66 commands documented against an estimated 150+ in observed traffic. Many entries marked "TBC" in the README index.
 - Sparse on timing, retry, and collision behaviour.
-- D-Bus device table present (`README.md:175–209`) but out of scope for this reference.
+- D-Bus device table present (`README.md:179–213`) but out of scope for this reference.
 
 ## 3. bimmerz
 
@@ -122,6 +124,26 @@ This is a default, not a hard rule. Specific topics override it; see the per-sou
 ### Use only when
 
 The three primary sources cannot resolve a question. Cite as `EDIABAS/Ecu/<filename>.prg (decompiled <yyyy-mm-dd>)` with a note explaining the inference.
+
+## Single-device sources
+
+Two further sources are cited on specific pages only. They are not part of the default precedence.
+
+### NavCoder decompile
+
+- **What:** VB Decompiler output of `navcoder.exe`, a Windows coding / bus tool.
+- **Path (local):** `/Users/mjaskols/Downloads/NavCoderDecomp/`
+- **Cited as:** `NavCoderDecomp/<file>:<line>`.
+- **Used for:** D-Bus framing ([`protocol/dbus.md`](protocol/dbus.md)); message decoder strings (for example the `0x47` over-temperature bits) and sample module replies.
+- **Limitations:** decompiled code with machine-generated names; string tables are reliable, control flow is hard to follow.
+
+### Video module firmware
+
+- **What:** disassembly of the C165 firmware of one video module (part 8 691 122 1, SW 11); flash image sha256 `55c0b0c8da18527979f88ae0cf8f2ba5e416c5c4c12a878dbeb47ff3182cfb67`.
+- **Notes:** [github.com/emdzej/tv-module-research](https://github.com/emdzej/tv-module-research) (disassembly listing and handler write-ups).
+- **Cited as:** `fw 0x<address>` (code or table address in that image), on [`devices/vid.md`](devices/vid.md) only.
+- **Authoritative for:** what this module accepts, ignores and sends — its receive filter, handlers and frame templates.
+- **Limitations:** one firmware version of one device; behaviour read from code, not from captures; names of internal state are interpretations.
 
 ## On meta-sources: node-bmw-*, imBMW, etc.
 

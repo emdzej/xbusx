@@ -6,7 +6,7 @@
 
 **Buses:** K/I.
 
-**Chassis coverage:** E38, E39, E53 — non-navigation variants principally. Wilhelm `README.md:160` lists those three chassis explicitly.
+**Chassis coverage:** E38, E39, E53 — non-navigation variants principally. Wilhelm `README.md:163` lists those three chassis explicitly.
 
 **Variants:** None at the protocol layer; the `0x02` announce carries no variant signature. Note that the **E31** has a separate, related display at `0xCD` (see [`mid-e31`](mid-e31.md) *(planned)*) and the **rear-cabin** display sits at `0xA0` (FID).
 
@@ -14,7 +14,7 @@
 
 ## Address
 
-`0xC0`. *Sources:* BlueBus uses `IBUS_DEVICE_MID 0xC0` (`ibus.h:36`), Wilhelm `README.md:160`, bimmerz `devices.ts:50` — agreed.
+`0xC0`. *Sources:* BlueBus uses `IBUS_DEVICE_MID 0xC0` (`ibus.h:36`), Wilhelm `README.md:163`, bimmerz `devices.ts:50` — agreed.
 
 The address space has two other "MID-like" entries:
 
@@ -24,13 +24,13 @@ The address space has two other "MID-like" entries:
 | `0xC0` | MID | E38, E39, E53 | Main one. |
 | `0xCD` | MID | E31 | Early variant. |
 
-> *Source:* Wilhelm `README.md:152, 160, 162`.
+> *Source:* Wilhelm `README.md:155, 163, 166`.
 
 ---
 
 ## Announce / Pong
 
-Wilhelm `02.md` does not list a dedicated announce frame for `0xC0`. The MID is presumed to send the plain `0x02 0x01` announce on power-up like other modules, but the frame is not captured in the surveyed sources.
+Wilhelm `common/02.md` does not list a dedicated announce frame for `0xC0`. The MID is presumed to send the plain `0x02 0x01` announce on power-up like other modules, but the frame is not captured in the surveyed sources.
 
 > *TBC:* Frame format for the MID announce — capture from real traffic on an E39 SE.
 
@@ -52,12 +52,12 @@ The MID is the most heavily-written-to display in the address space (on non-nav 
 
 | Cmd | Name | Typical `SRC` | Brief | Sources |
 |---|---|---|---|---|
-| `0x20` | Mode (button) | TEL `0xC8` | Telephone requests an MID UI mode change (dial / menu / idle). | W `telephone/20.md` · BB `ibus.h:391` (`IBUS_MID_CMD_MODE`) |
-| `0x21` | Menu text | RAD `0x68`, TEL `0xC8` | Write / update menu lines. 4-char per slot; field delimiter `0x06`. | W `telephone/21.md` · BB `ibus.h:236` (`IBUS_CMD_RAD_WRITE_MID_MENU`), `ibus.h:421` (`IBUS_TEL_CMD_MENU_TEXT`) |
-| `0x23` | Title text | RAD `0x68`, TEL `0xC8`, IKE `0x80` | Write / update title line (≤ 11 chars). | W `telephone/23.md` · BB `ibus.h:235` (`IBUS_CMD_RAD_WRITE_MID_DISPLAY`), `ibus.h:424` (`IBUS_TEL_CMD_TITLE_TEXT`) |
-| `0x24` | Property text | TEL `0xC8`, IKE `0x80` | Update dynamic property fields — signal strength, call time / cost, OBC metrics. | W `telephone/24.md` · BB `ibus.h:422` |
+| `0x20` | Mode (button) | TEL `0xC8` | Telephone requests an MID UI mode change (dial / menu / idle). | W `tel/20.md` · BB `ibus.h:391` (`IBUS_MID_CMD_MODE`) |
+| `0x21` | Menu text | RAD `0x68`, TEL `0xC8` | Write / update menu lines. 4-char per slot; field delimiter `0x06`. | W `tel/21.md` · BB `ibus.h:236` (`IBUS_CMD_RAD_WRITE_MID_MENU`), `ibus.h:421` (`IBUS_TEL_CMD_MENU_TEXT`) |
+| `0x23` | Title text | RAD `0x68`, TEL `0xC8`, IKE `0x80` | Write / update title line (≤ 11 chars). | W `tel/23.md` · BB `ibus.h:235` (`IBUS_CMD_RAD_WRITE_MID_DISPLAY`), `ibus.h:424` (`IBUS_TEL_CMD_TITLE_TEXT`) |
+| `0x24` | Property text | TEL `0xC8`, IKE `0x80` | Update dynamic property fields — signal strength, call time / cost, OBC metrics. | W `tel/24.md` · BB `ibus.h:422` |
 | `0x27` | Set mode | TEL `0xC8` | Telephone forces MID into a specific mode (`0x00` = idle, `0x02` = active). | BB `ibus.h:392` (`IBUS_MID_CMD_SET_MODE`) |
-| `0xA5` | Body text | TEL `0xC8` | Extended body text with cursor offset (SMS, telematics, MP3 metadata). | W `telephone/a5.md` · BB `ibus.h:420` (`IBUS_TEL_CMD_BODY_TEXT`) |
+| `0xA5` | Body text | TEL `0xC8` | Extended body text with cursor offset (SMS, telematics, MP3 metadata). | W `tel/a5.md` · BB `ibus.h:420` (`IBUS_TEL_CMD_BODY_TEXT`) |
 
 ---
 
@@ -142,7 +142,7 @@ C8 19 C0 21 40 00 60 06 20 20 44 49 41 4C 20 20 06 20 20 44 49 52 2E 20 20 00 61
 
 Decoded: TEL writes two menu slots: `"DIAL"` and `"DIR. "`.
 
-> *Source:* Wilhelm `telephone/21.md:3–4`.
+> *Source:* Wilhelm `tel/21.md:3–4`.
 
 ### `0x23` — Title text (DST)
 
@@ -152,7 +152,7 @@ Decoded: TEL writes two menu slots: `"DIAL"` and `"DIR. "`.
 <src> <len> C0 23 <layout> <options> <string...> <xor>
 ```
 
-Title layout-byte values are documented in Wilhelm `telephone/23.md:102` and BlueBus `ibus.h:492–503`:
+Title layout-byte values are documented in Wilhelm `tel/23.md:84` and BlueBus `ibus.h:492–503`:
 
 | Layout | Constant | Meaning |
 |---|---|---|
@@ -191,7 +191,7 @@ C8 0C C0 24 91 00 B8 B8 B8 B8 B8 B8 B8 F2
 
 Bars are filled glyphs (`IBUS_TEL_SIGNAL_BAR_FULL 0xB8`).
 
-> *Source:* Wilhelm `telephone/24.md:17–20`; BlueBus `ibus.h:477–483` (signal-bar characters).
+> *Source:* Wilhelm `tel/24.md:14–17`; BlueBus `ibus.h:477–483` (signal-bar characters).
 
 The IKE also sends `0x24` to the *multicast* display address `0xE7` rather than directly to MID `0xC0` — see [`ike.md`](ike.md#0x24--obc-text-multicast). MIDs subscribed to the `0xE7` group receive those frames as part of the OBC text stream.
 
@@ -211,7 +211,7 @@ BlueBus emits `0x27` from `ui/mid.c:363, 372, 378` with `device = IBUS_DEVICE_TE
 
 Extended body text with cursor positioning — used for SMS rendering, top-8 contact lists, and detail views.
 
-> *Source:* Wilhelm `telephone/a5.md`; BlueBus `ibus.h:420` (`IBUS_TEL_CMD_BODY_TEXT 0xA5`).
+> *Source:* Wilhelm `tel/a5.md`; BlueBus `ibus.h:420` (`IBUS_TEL_CMD_BODY_TEXT 0xA5`).
 
 The full telephone-UI choreography around `0xA5` is documented in *subsystems/telephone-ui (planned)*.
 
@@ -227,7 +227,7 @@ The full telephone-UI choreography around `0xA5` is documented in *subsystems/te
 
 ## Open questions / TBC
 
-- **MID announce frame.** Wilhelm `02.md` does not list `0xC0` — capture and confirm the signature byte.
+- **MID announce frame.** Wilhelm `common/02.md` does not list `0xC0` — capture and confirm the signature byte.
 - **Multicast subscription to `0xE7`.** Does the MID listen on the `0xE7` group address as well as its own `0xC0`, or does the IKE send to both separately? Not documented in any surveyed source.
 - **Radio↔MID arbitration on non-nav chassis.** No formal protocol — observation suggests "last writer wins" with the telephone forcibly stealing the screen via `0x27`. Document the behaviour with a real-traffic capture in a future pass.
 - **bimmerz coverage of MID.** Stubs exist; no parsers / builders. Not a useful reference for MID interactions.
@@ -247,10 +247,10 @@ The full telephone-UI choreography around `0xA5` is documented in *subsystems/te
 - `firmware/application/ui/mid.c` — UI module emulating MID interaction; ~726 lines.
 
 ### Wilhelm-docs
-- `telephone/20.md, 21.md, 23.md, 24.md, a5.md` — primary MID-targeted message documentation. (Wilhelm groups MID-bound traffic under `telephone/` because telephone is its biggest user.)
-- `radio/23.md` — radio's MID title-text writes.
-- `02.md:113–174` — device-table entry.
-- `README.md:160` — device-table row.
+- `tel/20.md, 21.md, 23.md, 24.md, a5.md` — primary MID-targeted message documentation. (Wilhelm groups MID-bound traffic under `tel/` because telephone is its biggest user.)
+- `rad/23.md` — radio's MID title-text writes.
+- `common/02.md:115–174` — device-table entry.
+- `README.md:163` — device-table row.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:50` — address.

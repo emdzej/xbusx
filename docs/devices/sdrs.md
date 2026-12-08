@@ -4,7 +4,7 @@
 
 **Role:** Sirius satellite-radio receiver. US-spec only. Presents itself to the head unit (RAD `0x68`) as an additional media source, similar in role to the CDC but for streaming satellite audio.
 
-**Buses:** K/I (assumed — sat-radio integration sits on the audio bus alongside the radio and CDC).
+**Buses:** I (Wilhelm `README.md:146`).
 
 **Chassis coverage:** US-market only, optional. E39, E46, E53 — chassis-specific.
 
@@ -14,7 +14,7 @@
 
 ## Address
 
-`0x73`. *Sources:* BlueBus `ibus.h:29`, bimmerz `devices.ts:41` — agreed. Wilhelm does not list `0x73` in `README.md:113–174` or `address.md:1–80`.
+`0x73`. *Sources:* BlueBus `ibus.h:29`, Wilhelm `README.md:146`, `address.md:58`, bimmerz `devices.ts:41` — agreed. Wilhelm added the row at upstream `7fa1b69`; it has no SDRS command pages.
 
 ---
 

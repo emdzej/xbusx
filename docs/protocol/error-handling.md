@@ -161,4 +161,4 @@ For grepping a real-vehicle capture or BlueBus debug log:
 - `packages/bus/src/protocol.ts:74–161` — slide-and-retry frame parsing (lighter-weight version, no collision / ARQ).
 
 ### Wilhelm-docs
-- No dedicated error-handling page; failure modes are implied by the radio↔GT timeout discussion in `radio/arbitration.md`.
+- No dedicated error-handling page; failure modes are implied by the radio↔GT timeout discussion in `rad/arbitration.md`.

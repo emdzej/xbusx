@@ -8,7 +8,7 @@
 
 ## Address
 
-`0x6B`. *Sources:* Wilhelm `README.md:140`, Wilhelm `address.md:52` (hedged: "Auxiliary Heating 'Webasto' (D-Bus?)"), bimmerz `devices.ts:62` — agreed on address.
+`0x6B`. *Sources:* Wilhelm `README.md:142`, Wilhelm `address.md:54` (hedged: "Auxiliary Heating 'Webasto' (D-Bus?)"), bimmerz `devices.ts:62` — agreed on address.
 
 Wilhelm `address.md` hedges with `(D-Bus?)`; treat as **K** per Wilhelm `README.md`.
 
@@ -26,8 +26,8 @@ No per-command documentation in surveyed sources.
 ## Sources
 
 ### Wilhelm-docs
-- `README.md:140` — device-table entry.
-- `address.md:52` — older device-table entry.
+- `README.md:142` — device-table entry.
+- `address.md:54` — older device-table entry.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:62` — address.

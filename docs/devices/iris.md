@@ -14,7 +14,7 @@
 
 ## Address
 
-`0xE0`. *Sources:* BlueBus `ibus.h:40`, Wilhelm `README.md:165`, bimmerz `devices.ts:53` — agreed.
+`0xE0`. *Sources:* BlueBus `ibus.h:40`, Wilhelm `README.md:169`, bimmerz `devices.ts:53` — agreed.
 
 ---
 
@@ -47,7 +47,7 @@ No per-command documentation exists in the surveyed sources. BlueBus tracks IRIS
 - `firmware/application/lib/ibus.h:684` — module-status tracking.
 
 ### Wilhelm-docs
-- `README.md:165` — device-table entry. No per-command pages.
+- `README.md:169` — device-table entry. No per-command pages.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:53` — address.

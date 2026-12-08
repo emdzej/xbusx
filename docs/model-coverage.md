@@ -20,7 +20,7 @@ This page consolidates what varies across BMW chassis on the I/K-bus. Most of th
 | E87 | 1 Series | 2004–2013 |  | ✅ |  |
 | R50/R52/R53 | MINI | 2000–2006 |  | ✅ |  |
 
-> *Source:* Wilhelm `README.md:41–53`; cross-checked against BlueBus's supported-platform list.
+> *Source:* Wilhelm `README.md:42–54`; cross-checked against BlueBus's supported-platform list.
 
 ## BlueBus vehicle-type detection
 
@@ -45,7 +45,7 @@ BlueBus collapses the chassis matrix into four internal types based on the upper
 - **IKE (high cluster, early):** E38, E39, E53 High pre-October 2001. Full OBC; `0x13` payload 3 bytes.
 - **IKI (high cluster, late):** E38, E39, E53 High from October 2001. Full OBC; `0x13` payload extended to **7 bytes** with engine-failsafe / ACC / DSC / fuel-level fields.
 
-> *Source:* Wilhelm `ike/13.md:5–9`; BlueBus `ibus.h:565–566`.
+> *Source:* Wilhelm `ike/13.md:5–7`; BlueBus `ibus.h:565–566`.
 
 ### Light module (LCM)
 
@@ -122,7 +122,7 @@ Three announce variants:
 | Motorola V-Series | `0x30` | Discrete handset. |
 | Everest / Bluetooth | `0x38` | Bluetooth-integrated. |
 
-> *Source:* Wilhelm `02.md:100–105`. BMW Assist's TCU at `0xCA` is a separate address — see [`devices/tcu.md`](devices/tcu.md).
+> *Source:* Wilhelm `common/02.md:104–109`. BMW Assist's TCU at `0xCA` is a separate address — see [`devices/tcu.md`](devices/tcu.md).
 
 ### BMBT
 
@@ -135,17 +135,17 @@ Four variants (signatures from `0x02` announce):
 | 16×9 CD | `0x70` |
 | 16×9 MD | `0xB0` |
 
-> *Source:* Wilhelm `02.md:42–45`.
+> *Source:* Wilhelm `common/02.md:46–49`.
 
 ### NAV
 
 Two variant signatures: `0x40` (MK4-ish, base) and `0xC0` (MK4-ish + BMW Assist).
 
-> *Source:* Wilhelm `02.md:88–96`.
+> *Source:* Wilhelm `common/02.md:92–100`.
 
 ## Chassis-dependent address reassignment
 
-A handful of addresses host **different devices on different chassis**. The address-pool reuse rule (Wilhelm `README.md:108–109`) means once an address is allocated it stays bound to *some* device, even if the original device disappears.
+A handful of addresses host **different devices on different chassis**. The address-pool reuse rule (Wilhelm `README.md:109–110`) means once an address is allocated it stays bound to *some* device, even if the original device disappears.
 
 | Address | E31 / earlier | Later chassis |
 |---|---|---|
@@ -246,6 +246,6 @@ A device whose protocol surface is K/I-bus might in practice ride **only K** on 
 This page consolidates per-device facts; the underlying citations are on the device pages. Cross-cutting references:
 
 - BlueBus `firmware/application/lib/ibus.h:241–249, 375–383, 519–525, 561–576, 580–589` — variant enums.
-- Wilhelm `README.md:41–53` — chassis × bus matrix.
-- Wilhelm `02.md:42–45, 88–96, 100–105, 108–114` — variant announce tables.
+- Wilhelm `README.md:42–54` — chassis × bus matrix.
+- Wilhelm `common/02.md:46–49, 92–100, 104–109, 110–118` — variant announce tables.
 - [`devices/`](devices/) per-device pages — chassis-specific notes are in each "Variants" and "Open questions" section.

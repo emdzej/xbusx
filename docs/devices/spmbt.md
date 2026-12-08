@@ -8,7 +8,7 @@
 
 ## Address
 
-`0x51`. *Sources:* Wilhelm `README.md:132` (SPMBT), Wilhelm `address.md:45`, bimmerz `devices.ts:34` (`MML`) — agreed on address; name varies (SPMBT vs MML — "Mirror Memory Left").
+`0x51`. *Sources:* Wilhelm `README.md:133` (SPMBT), Wilhelm `address.md:46`, bimmerz `devices.ts:34` (`MML`) — agreed on address; name varies (SPMBT vs MML — "Mirror Memory Left").
 
 ## Messages
 
@@ -24,8 +24,8 @@ No per-command documentation in surveyed sources.
 ## Sources
 
 ### Wilhelm-docs
-- `README.md:132` — device-table entry.
-- `address.md:45` — older device-table entry.
+- `README.md:133` — device-table entry.
+- `address.md:46` — older device-table entry.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:34` — address.

@@ -8,7 +8,7 @@
 
 ## Address
 
-`0x24`. *Sources:* Wilhelm `README.md:118`, Wilhelm `address.md:29` — agreed. BlueBus and bimmerz do not declare HKM at `0x24`. (bimmerz has `HKM 0x0F`, which appears to be a different module — see [`devices/README.md`](README.md#bimmerz-one-off-outliers).)
+`0x24`. *Sources:* Wilhelm `README.md:119`, Wilhelm `address.md:29` — agreed. BlueBus and bimmerz do not declare HKM at `0x24`. (bimmerz has `HKM 0x0F`, which appears to be a different module — see [`devices/README.md`](README.md#bimmerz-one-off-outliers).)
 
 ## Messages
 
@@ -23,5 +23,5 @@ No per-command documentation in surveyed sources.
 ## Sources
 
 ### Wilhelm-docs
-- `README.md:118` — device-table entry.
+- `README.md:119` — device-table entry.
 - `address.md:29` — older device-table entry.

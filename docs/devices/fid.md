@@ -8,7 +8,7 @@
 
 ## Address
 
-`0xA0`. *Sources:* Wilhelm `README.md:152` (`I`), Wilhelm `address.md:60` (`K`), bimmerz `devices.ts:47` — agreed on address; bus disagreement resolved as **I** (rear-info display is part of the I-bus entertainment stack on E38 high).
+`0xA0`. *Sources:* Wilhelm `README.md:155` (`I`), Wilhelm `address.md:63` (`K`), bimmerz `devices.ts:47` — agreed on address; bus disagreement resolved as **I** (rear-info display is part of the I-bus entertainment stack on E38 high).
 
 ## Messages
 
@@ -21,8 +21,8 @@ No per-command documentation specific to the FID. Likely consumes display writes
 ## Sources
 
 ### Wilhelm-docs
-- `README.md:152` — device-table entry.
-- `address.md:60` — older device-table entry.
+- `README.md:155` — device-table entry.
+- `address.md:63` — older device-table entry.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:47` — address (`FID`).

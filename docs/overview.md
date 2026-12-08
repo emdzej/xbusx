@@ -4,7 +4,7 @@
 
 This is a reference manual for the **I-Bus** (Instrument Bus) and **K-Bus** (Body / *Karosserie* Bus), the two principal in-cabin communication networks used by BMW vehicles from 1989 through roughly 2013. The two buses are **technically identical** in framing and timing; what differs is which devices live on each, and on some chassis whether one or both exist. They are documented here as a single protocol with K-bus / I-bus distinctions called out inline wherever they matter.
 
-> *Sources:* Wilhelm `README.md:58–60` ("technically identical, the only difference is their use by model"); BlueBus treats them as one (no K-bus distinction in firmware).
+> *Sources:* Wilhelm `README.md:59–61` ("technically identical, the only difference is their use by model"); BlueBus treats them as one (no K-bus distinction in firmware).
 
 ## What sits on the bus
 
@@ -32,7 +32,7 @@ Within a single vehicle you may encounter five named protocols. Only the first t
 
 On chassis that have **both K and I** (E38, E39, E53 High), the **IKE acts as a gateway** between them, routing messages whose destination lives on the other bus.
 
-> *Sources:* Wilhelm `README.md:57–98` (bus glossary), `README.md:72–76` (gateway).
+> *Sources:* Wilhelm `README.md:58–99` (bus glossary), `README.md:73–77` (gateway).
 
 ## Applicable chassis
 
@@ -50,7 +50,7 @@ On chassis that have **both K and I** (E38, E39, E53 High), the **IKE acts as a 
 | E87 | 1 Series | 2004–2013 |  | ✅ |
 | R50/R52/R53 | MINI | 2000–2006 |  | ✅ |
 
-> *Sources:* Wilhelm `README.md:41–53` (chassis × bus matrix), BlueBus `README.md` (supported platforms in firmware). The two agree on which chassis carry which buses; minor differences in chassis date ranges reflect when BMW transitioned bus topologies vs. when the chassis itself was produced.
+> *Sources:* Wilhelm `README.md:42–54` (chassis × bus matrix), BlueBus `README.md` (supported platforms in firmware). The two agree on which chassis carry which buses; minor differences in chassis date ranges reflect when BMW transitioned bus topologies vs. when the chassis itself was produced.
 
 MINI and Range Rover (early L322) implementations sit on related but not identical buses and are out of scope.
 

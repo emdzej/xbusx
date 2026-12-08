@@ -23,7 +23,7 @@ When two or more sources agree, cite them inline on a single line under the clai
 
 ```
 **0x80 IKE** — Instrument Cluster Electronics.
-*Sources:* BlueBus `ibus.h:32`, Wilhelm `README.md:146`, bimmerz `devices.ts:44` — agreed.
+*Sources:* BlueBus `ibus.h:32`, Wilhelm `README.md:149`, bimmerz `devices.ts:44` — agreed.
 ```
 
 The `path:line` form points at the canonical assertion in each source. Use the relative path from the source repo root. Where the assertion spans a range, use `path:start–end`.

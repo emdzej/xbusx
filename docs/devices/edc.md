@@ -8,7 +8,7 @@
 
 ## Address
 
-`0x2E`. *Sources:* Wilhelm `README.md:120`, Wilhelm `address.md:31` — agreed. BlueBus and bimmerz do not declare EDC.
+`0x2E`. *Sources:* Wilhelm `README.md:121`, Wilhelm `address.md:31` — agreed. BlueBus and bimmerz do not declare EDC.
 
 ## Messages
 
@@ -19,5 +19,5 @@ No per-command documentation in surveyed sources.
 ## Sources
 
 ### Wilhelm-docs
-- `README.md:120` — device-table entry.
+- `README.md:121` — device-table entry.
 - `address.md:31` — older device-table entry.

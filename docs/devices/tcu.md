@@ -1,10 +1,10 @@
 # TCU (0xCA) — Telematics Control Unit (BMW Assist)
 
-**Status:** Stub.
+**Status:** Draft.
 
 **Role:** The telematics module — BMW Assist / Connected Drive. Couples cellular connectivity with the navigation system to deliver assistance services (emergency call, concierge, vehicle tracking).
 
-**Buses:** K/I.
+**Buses:** I (Wilhelm `README.md:165`).
 
 **Chassis coverage:** Optional across chassis equipped with the BMW Assist option. Distinct from the regular telephone module **TEL** at `0xC8` (see [`tel`](tel.md)) — though the two are functionally related and may interoperate on the bus.
 
@@ -14,7 +14,7 @@
 
 ## Address
 
-`0xCA`. *Sources:* BlueBus `ibus.h:38`, bimmerz `devices.ts:61` — agreed. Wilhelm `README.md` and `address.md` do not list `0xCA` explicitly in the K/I-bus device table; the address is identified only by BlueBus.
+`0xCA`. *Sources:* BlueBus `ibus.h:38`, Wilhelm `README.md:165` ("BMW Assist / telematics interface"), `address.md:73`, bimmerz `devices.ts:61` — agreed.
 
 ---
 
@@ -32,9 +32,27 @@ This matches the standard MID title-line length (`IBUS_MID_TITLE_MAX_CHARS 11`) 
 
 ---
 
-## Messages
+## Messages where TCU is `SRC`
 
-No per-command documentation exists in the surveyed sources. The TCU appears as a passive component referenced for length constants only.
+| Cmd | Name | Typical `DST` | Brief | Source |
+|---|---|---|---|---|
+| `0x23` | Title text | GT `0x3B` | Two control bytes (not displayed), then up to 30 characters of text. Common command, see the RAD / TEL title text. | W `tcu/23.md:3, 13–18` |
+| `0xA0` | Emergency-call status | GT `0x3B` | Byte 1 bit 7: BMW Assist emergency-call state flag set / clear. Not the presence state (that is `0x02`). | W `tcu/a0.md:3–30` |
+
+```
+CA 04 3B A0 00 55    # emergency-call flag clear
+CA 04 3B A0 80 D5    # emergency-call flag set
+```
+
+#### TCU text length — 11 or 30 characters
+
+| Source | Claim | Cite |
+|---|---|---|
+| BlueBus | `IBUS_TCU_SINGLE_LINE_UI_MAX_LEN 11` | `ibus.h:591` |
+| Wilhelm | `0x23` string up to 30 characters, from index 2 | `tcu/23.md:13–18` |
+
+**Resolution:** 30 characters to the GT; 11 is BlueBus's limit for its own single-line UI writes.
+**Why:** Wilhelm describes the GT's handling of TCU `0x23`; BlueBus's constant governs what BlueBus sends to small displays (MID / cluster). They describe different paths, not a contradiction about one frame.
 
 ---
 
@@ -46,7 +64,7 @@ No per-command documentation exists in the surveyed sources. The TCU appears as 
 
 ## Open questions / TBC
 
-- **Per-command catalogue.** Wilhelm has no `tcu/` directory. BlueBus exposes only the length constant. EDIABAS may have richer detail on the TCU's diagnostic surface, but the diagnostic protocol is out of scope here.
+- **Per-command catalogue.** Wilhelm documents only `0x23` and `0xA0` (GT side). Other bits of `0xA0` byte 1 are undefined.
 - **Relationship to TEL `0xC8`.** On chassis with both modules, do they cooperate (TCU sub-leases UI to TEL) or operate independently? The protocol-level boundary is unclear.
 - **Variant identification.** BMW Assist has gone through generations (Assist 1, Assist 2, Assist 3 with full telematics). No variant byte is documented.
 
@@ -62,4 +80,5 @@ No per-command documentation exists in the surveyed sources. The TCU appears as 
 - `packages/bus/src/devices.ts:61` — address.
 
 ### Wilhelm-docs
-- Not present in the K/I-bus device table at surveyed time. (`README.md:113–174` does not list `0xCA`.)
+- `README.md:165`, `address.md:73` — device-table entries.
+- `tcu/23.md`, `tcu/a0.md` — per-command pages (GT as receiver).

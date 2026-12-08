@@ -8,13 +8,13 @@
 
 ## Address
 
-`0x43`. *Sources:* BlueBus `ibus.h:20`, Wilhelm `README.md:125`, bimmerz `devices.ts:27` — agreed. Wilhelm `address.md` does not list `0x43`.
+`0x43`. *Sources:* BlueBus `ibus.h:20`, Wilhelm `README.md:126`, bimmerz `devices.ts:27` — agreed. Wilhelm `address.md` does not list `0x43`.
 
 ## Messages
 
 No per-command documentation specific to the GTF in surveyed sources. The GTF likely mirrors the GT's command surface on a parallel address.
 
-Wilhelm `nav/aa.md` notes that **GTF can also send `0xAA` to NAV** but with reduced scope ("focus navigation applet only"). See [`gt.md`](gt.md#0xaa--navigation-control).
+**GTF → NAV `0xAA`** (GTF navigation control): at least one data byte, value ignored; focuses the navigation applet for the rear graphics stage (`43 04 7F AA 00 92`). **NAV → GTF `0xAB`** reports the GTF navigation session and control-context state (`0x00`, `0x01`, `0x10`, `0x11`, `0x20`, `0x21`). *Source:* Wilhelm `nav/aa.md:3–15`, `nav/ab.md:3–35`. See [`nav.md`](nav.md).
 
 ## Cross-cutting subsystems
 
@@ -22,7 +22,7 @@ Wilhelm `nav/aa.md` notes that **GTF can also send `0xAA` to NAV** but with redu
 
 ## Open questions / TBC
 
-- **Differences from GT.** Beyond Wilhelm's note that GTF's `0xAA` is more limited, what else differs between the two? Are write commands directed at `0x43` instead of `0x3B`, or are they broadcast?
+- **Differences from GT.** Beyond the reduced `0xAA`, what else differs between the two? Are write commands directed at `0x43` instead of `0x3B`, or are they broadcast?
 - **Audio routing.** Does the rear-seat passenger get separate audio (different from the front)? If so, where is the routing protocol?
 
 ## Sources
@@ -31,8 +31,8 @@ Wilhelm `nav/aa.md` notes that **GTF can also send `0xAA` to NAV** but with redu
 - `firmware/application/lib/ibus.h:20` — address (`IBUS_DEVICE_GTF`).
 
 ### Wilhelm-docs
-- `README.md:125` — device-table entry.
-- `nav/aa.md` — `0xAA` navigation control (with GTF reduced-scope note).
+- `README.md:126` — device-table entry.
+- `nav/aa.md`, `nav/ab.md` — GTF navigation control and GTF remote-control status.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:27` — address.

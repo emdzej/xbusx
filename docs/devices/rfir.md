@@ -8,7 +8,7 @@
 
 ## Address
 
-`0xB9`. *Sources:* Wilhelm `README.md:157`, Wilhelm `address.md:65` — agreed. BlueBus and bimmerz do not declare this address.
+`0xB9`. *Sources:* Wilhelm `README.md:160`, Wilhelm `address.md:68` — agreed. BlueBus and bimmerz do not declare this address.
 
 ## Messages
 
@@ -22,5 +22,5 @@ No per-command documentation in surveyed sources. Likely emits fob-button events
 ## Sources
 
 ### Wilhelm-docs
-- `README.md:157` — device-table entry.
-- `address.md:65` — older device-table entry.
+- `README.md:160` — device-table entry.
+- `address.md:68` — older device-table entry.

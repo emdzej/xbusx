@@ -8,7 +8,7 @@
 
 ## Address
 
-`0xA7`. *Sources:* Wilhelm `README.md:154`, Wilhelm `address.md:62`, bimmerz `devices.ts:7` — agreed.
+`0xA7`. *Sources:* Wilhelm `README.md:157`, Wilhelm `address.md:65`, bimmerz `devices.ts:7` — agreed.
 
 ## Messages
 
@@ -22,8 +22,8 @@ No per-command documentation in surveyed sources.
 ## Sources
 
 ### Wilhelm-docs
-- `README.md:154` — device-table entry.
-- `address.md:62` — older device-table entry.
+- `README.md:157` — device-table entry.
+- `address.md:65` — older device-table entry.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:7` — address.

@@ -24,7 +24,7 @@ For byte values `0x20` through `0x7E` (the printable ASCII range), all surveyed 
 0x7E = '~'
 ```
 
-> *Sources:* Wilhelm `ike/24.md`, `radio/23.md`, and many per-command frame dumps render ASCII strings without any decoder. The OBC text examples in `ike/24.md:65–127` use plain ASCII for date, time, range, distance, consumption, etc.
+> *Sources:* Wilhelm `ike/24.md`, `rad/23.md`, and many per-command frame dumps render ASCII strings without any decoder. The OBC text examples in `ike/24.md:68–130` use plain ASCII for date, time, range, distance, consumption, etc.
 
 Bytes outside the printable-ASCII range (`< 0x20` or `> 0x7E`) are **special** — see below.
 
@@ -38,8 +38,8 @@ The full per-display glyph table is rendered as PNG images in Wilhelm `ike/chars
 |---|---|---|---|
 | `0x01` | `IBUS_TEL_CHAR_FLASH_PREFIX` | Prefix for flashing text in the telephone "default" display mode. The byte that follows is the character to flash. | BB `ibus.h:413` |
 | `0x06` | `IBUS_TEL_CHAR_FIELD_DELIMITER` | Field separator in menu rows — splits the row into 4-character menu slots on the MID. | BB `ibus.h:413` |
-| `0x07` … `0x08` | (no name) | Wraps a **discard substring** in radio `0x23` title text. The GT / MID ignore everything between the pair. Used by the radio to fit a wider internal string into a narrower display window. | W `radio/23.md:180–189` |
-| `0x03` … `0x04` | (no name) | Wraps a **property substring** in radio `0x23` title text. The bracketed region is expected to be live-updated via separate `0x24` property frames. | W `radio/23.md` |
+| `0x07` … `0x08` | (no name) | Wraps a **discard substring** in radio `0x23` title text. The GT / MID ignore everything between the pair. Used by the radio to fit a wider internal string into a narrower display window. | W `rad/23.md:157–166` |
+| `0x03` … `0x04` | (no name) | Wraps a **property substring** in radio `0x23` title text. The bracketed region is expected to be live-updated via separate `0x24` property frames. | W `rad/23.md` |
 
 ### Display glyphs (BlueBus-named)
 
@@ -115,4 +115,4 @@ The format is per-command; the per-message detail pages document each one.
 
 ### Wilhelm-docs
 - `ike/charset/*.png` — per-display glyph charts (images, not transcribed here).
-- `ike/24.md`, `radio/23.md` — string-formatting conventions, discard/property markers.
+- `ike/24.md`, `rad/23.md` — string-formatting conventions, discard/property markers.

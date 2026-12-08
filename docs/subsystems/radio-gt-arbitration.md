@@ -4,7 +4,7 @@
 
 The **radio** (`0x68`) and the **graphics terminal** (`0x3B`) share the main on-board monitor on chassis with navigation. Both can write to it — the radio wants to show station / track / EQ; the GT wants to show menus, route guidance, OBC text. The arbitration choreography is how they decide who owns the screen at any moment.
 
-Wilhelm dedicates an 814-line file (`radio/arbitration.md`) to the test cases and state-machine variants of this dance. This page is the protocol-level summary — what bytes move, when, and what they mean. Refer to the Wilhelm file for exhaustive test cases.
+Wilhelm dedicates an 814-line file (`rad/arbitration.md`) to the test cases and state-machine variants of this dance. This page is the protocol-level summary — what bytes move, when, and what they mean. Refer to the Wilhelm file for exhaustive test cases.
 
 ## The two messages
 
@@ -25,7 +25,7 @@ Both are single-byte-payload commands. The byte is a bitmask.
 | `0x08` | Hide body — Tone overlay. |
 | `0x0C` | Hide body — Menu overlay (`IBUS_RAD_HIDE_BODY`). |
 
-> *Sources:* BlueBus `ibus.h:255–257`; Wilhelm `radio/46.md:23–29`.
+> *Sources:* BlueBus `ibus.h:255–257`; Wilhelm `rad/46.md:23–29`.
 
 ## `0x45` bit layout (GT side)
 
@@ -52,7 +52,7 @@ A simplified normal-operation sequence:
 
 Independently of foreground / background priority, the radio can use the hide-body bits to signal that one of its overlay screens (Tone, Select, Menu) is currently open or closed.
 
-Examples (from Wilhelm `radio/46.md:15–21`):
+Examples (from Wilhelm `rad/46.md:15–21`):
 
 ```
 68 04 3B 46 01 10        # radio claiming foreground
@@ -93,7 +93,7 @@ The GTF (`0x43`) is the rear-screen counterpart of the GT. It can also send `0xA
 
 ## Open questions / TBC
 
-- **Full state machine.** Wilhelm's `radio/arbitration.md` documents test cases per MK generation × radio variant. The cross-product is large. Fold the most-common (MK3 + BM53, MK4 + BM54) into a per-row state diagram in a future pass.
+- **Full state machine.** Wilhelm's `rad/arbitration.md` documents test cases per MK generation × radio variant. The cross-product is large. Fold the most-common (MK3 + BM53, MK4 + BM54) into a per-row state diagram in a future pass.
 - **`0x46 + 0x02` priority byte overload.** It's documented both as "radio relinquish" and (in some contexts) as "hide header". Whether one or the other is intended is context-dependent and Wilhelm hedges.
 - **Behaviour during nav route-calculation.** Some users report the GT does not respond to radio arbitration while it's computing a route — frames are queued and processed later. Confirm.
 
@@ -102,7 +102,7 @@ The GTF (`0x43`) is the rear-screen counterpart of the GT. It can also send `0xA
 ## Sources
 
 - BlueBus `ibus.h:180, 255–257` — `IBUS_CMD_GT_SCREEN_MODE_SET 0x45`, hide-body and priority constants.
-- Wilhelm `radio/46.md` — radio-side `0x46`.
+- Wilhelm `rad/46.md` — radio-side `0x46`.
 - Wilhelm `gt/45.md` — GT-side `0x45`.
-- Wilhelm `radio/arbitration.md` — 814 lines of test cases.
+- Wilhelm `rad/arbitration.md` — 814 lines of test cases.
 - [`devices/rad.md`](../devices/rad.md), [`devices/gt.md`](../devices/gt.md), [`devices/bmbt.md`](../devices/bmbt.md), [`devices/mid.md`](../devices/mid.md) — per-device documentation that links into this page.

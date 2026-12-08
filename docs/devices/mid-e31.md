@@ -8,7 +8,7 @@
 
 ## Address
 
-`0xCD`. *Sources:* Wilhelm `README.md:162` ("Multi-functional Display, E31"), Wilhelm `address.md:70` ("Multi Information Display (OBC) [E31]") — agreed. BlueBus and bimmerz do not declare this address.
+`0xCD`. *Sources:* Wilhelm `README.md:166` ("Multi-functional Display, E31"), Wilhelm `address.md:74` ("Multi Information Display (OBC) [E31]") — agreed. BlueBus and bimmerz do not declare this address.
 
 ## Messages
 
@@ -21,5 +21,5 @@ No per-command documentation in surveyed sources. The E31-era display likely use
 ## Sources
 
 ### Wilhelm-docs
-- `README.md:162` — device-table entry.
-- `address.md:70` — older device-table entry.
+- `README.md:166` — device-table entry.
+- `address.md:74` — older device-table entry.

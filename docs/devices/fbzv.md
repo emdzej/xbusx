@@ -8,7 +8,7 @@
 
 ## Address
 
-`0x40`. *Sources:* Wilhelm `README.md:124`, Wilhelm `address.md:38`, bimmerz `devices.ts:30` — agreed. BlueBus does not declare FBZV.
+`0x40`. *Sources:* Wilhelm `README.md:125`, Wilhelm `address.md:38`, bimmerz `devices.ts:30` — agreed. BlueBus does not declare FBZV.
 
 ## Messages
 
@@ -23,7 +23,7 @@ No per-command documentation in surveyed sources.
 ## Sources
 
 ### Wilhelm-docs
-- `README.md:124` — device-table entry.
+- `README.md:125` — device-table entry.
 - `address.md:38` — older device-table entry.
 
 ### bimmerz

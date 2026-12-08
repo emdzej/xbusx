@@ -111,7 +111,7 @@ A separate but related choreography: at startup, the IKE asks the LCM for redund
 
 1. IKE → LCM: `0x53` (request).
 2. LCM → IKE: `0x54` (response with VIN, mileage, service-interval bytes).
-3. IKE → broadcast: `0x55` (replicate, so other modules can re-stock their local copies).
+3. IKE → LCM: `0x55` (replicate: the 8 non-VIN bytes whenever an interval changes; Wilhelm `ike/55.md:3–5`).
 
 This is what populates the cluster's stored mileage (used by the EWS for anti-tamper) and what BlueBus reads on power-up to detect VIN changes.
 

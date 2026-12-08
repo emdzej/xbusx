@@ -14,7 +14,7 @@
 
 ## Address
 
-`0x00`. *Sources:* BlueBus `ibus.h:14`, Wilhelm `README.md:115`, bimmerz `devices.ts:21` — agreed.
+`0x00`. *Sources:* BlueBus `ibus.h:14`, Wilhelm `README.md:116`, bimmerz `devices.ts:21` — agreed.
 
 ---
 
@@ -26,7 +26,7 @@
 
 The GM announces with the plain `0x02 0x01` pattern (no variant signature byte). Variant detection has to come from elsewhere — typically from observing which door-lock command set the GM responds to, or by querying the GM diagnostically.
 
-> *Source:* Wilhelm `02.md:125`.
+> *Source:* Wilhelm `common/02.md:133`.
 
 ---
 
@@ -73,9 +73,12 @@ bimmerz uses a coarser split: it branches purely on vehicle type (E46/Z4 vs E38/
 
 | Cmd | Name | Typical `DST` | Brief | Sources |
 |---|---|---|---|---|
-| `0x72` | Remote key entry | broadcast | Fob lock / unlock / trunk-release / panic events; triggers welcome-home lights on receiver side. | BB `ibus.h:151` (`IBUS_CMD_GM_REMOTE_KEY_ENTRY`) · W index `README.md:279` |
-| `0x76` | Visual indicators | `BF` (broadcast) | 1-byte bitfield: hazards / turn signals / low beams / high beams flashing control. | W `gm/76.md` |
-| `0x7A` | Door / lid status | `BF` (broadcast) | 2-byte bitfield: per-door open state, central-locking state, interior lamp, windows, sunroof, front/rear lid, boot release. | W `gm/7a.md` · BB `ibus.h:150` (`IBUS_CMD_GM_DOORS_FLAPS_STATUS_RESP`) |
+| `0x72` | Remote key buttons & status | broadcast | One byte: button (bits 7–4: `0x10` lock, `0x20` unlock, `0x40` boot), remote-key identification (bits 3–1, key 1 = `0x02`), key battery low (bit 0). Also the reply to `0x71`. | BB `ibus.h:151` (`IBUS_CMD_GM_REMOTE_KEY_ENTRY`) · W `gm/72.md` |
+| `0x76` | Visual indicators | `BF` (broadcast) | 1-byte bitfield: warning lights / low beams / high beams flashing, crash state, DWA optical alarm; the LCM drives the lamps. | W `gm/76.md` |
+| `0x77` | Wiper status | RLS `0xE8` | Wiper stalk (bits 1–0), intermittent-potentiometer band (bits 3–2), potentiometer out of range (bit 4), wash / intensive-wash sequence (bits 5, 6). Reply to `0x75`. | W `gm/77.md` |
+| `0x78` | Memory | `BF` (broadcast) | Key-memory / seat-memory coordination; one byte (`0x00`, `0x01`, `0x02`, `0x04`, `0x0A` seen), meaning TBC. Seat memory `0x72` uses the same command (`72 05 BF 78 05 00 B5` = save position 1). | W `gm/78.md` |
+| `0x7D` | Sunroof control | SHD `0x08` or `BF` | Byte 2: bit 4 unlocked, bit 5 comfort operation active, bit 6 comfort direction close. Carries central-locking / comfort-open-close state to the sunroof. | W `shd/7d.md` |
+| `0x7A` | Door / lid status | `BF` (broadcast) | 2-byte bitfield: per-door open state, central-locking state, interior lamp, rear-lid release, windows, sunroof, front / rear lid, interior rear-lid release button. | W `gm/7a.md` · BB `ibus.h:150` (`IBUS_CMD_GM_DOORS_FLAPS_STATUS_RESP`) |
 
 ---
 
@@ -160,7 +163,10 @@ The mirror jobs exist only on cars with the mirror-memory modules. Cars with LIN
 
 | Cmd | Name | Typical `SRC` | Brief | Sources |
 |---|---|---|---|---|
-| `0x79` | Door / lid status request | any | Asks GM to re-broadcast `0x7A`. | W `gm/79.md` |
+| `0x71` | Remote key status request | any (e.g. IHKA `0x5B`) | No data; GM answers with `0x72` to `0xBF`. IHKA uses it to pick the key's Car/Key Memory settings. `5B 03 00 71 29`. | W `gm/71.md` |
+| `0x75` | Wiper status request | RLS `0xE8` | `E8 03 00 75 9E`; GM answers with `0x77`. | W `gm/75.md` |
+| `0x58` | RLS wiper interval data | RLS `0xE8` | Interval count, see [rls](rls.md). | W `rls/58.md` |
+| `0x79` | Door / lid status request | CCM `0x30`, IKE `0x80`, BMBT `0xF0` | Asks GM to re-broadcast `0x7A`. | W `gm/79.md` |
 
 ---
 
@@ -172,14 +178,14 @@ The mirror jobs exist only on cars with the mirror-memory modules. Cars with LIN
 
 | Bit / mask | Name | Notes |
 |---|---|---|
-| `0x01` | Driver door open | |
-| `0x02` | Passenger door open | |
-| `0x04` | Rear-RH door open | |
-| `0x08` | Rear-LH door open | |
+| `0x01` | Driver front door open | |
+| `0x02` | Passenger front door open | |
+| `0x04` | Driver-side rear door open | Side-relative, the same on LHD and RHD cars. |
+| `0x08` | Passenger-side rear door open | |
 | `0x10` | Central locking — bit A | See central-locking encoding below. |
 | `0x20` | Central locking — bit B | |
 | `0x40` | Interior lamp on | |
-| `0x80` | (unused / reserved) | |
+| `0x80` | Rear-lid release | Short-lived, set in one frame while the luggage compartment is opened. |
 
 **Central-locking encoding (bits 4–5 of byte 1, mask `0x30`):**
 
@@ -195,32 +201,59 @@ BlueBus treats anything other than `0x10` as locked, and reads the doors from th
 
 | Bit / mask | Name |
 |---|---|
-| `0x01` | Driver window open |
-| `0x02` | Passenger window open |
-| `0x04` | Rear-RH window open |
-| `0x08` | Rear-LH window open |
+| `0x01` | Driver front window open |
+| `0x02` | Passenger front window open |
+| `0x04` | Driver-side rear window open |
+| `0x08` | Passenger-side rear window open |
 | `0x10` | Sunroof open |
-| `0x20` | Rear lid (hatch) open |
-| `0x40` | Front lid (hood) open |
-| `0x80` | Boot remote-release triggered |
+| `0x20` | Rear lid (luggage compartment) open |
+| `0x40` | Front lid (bonnet) open |
+| `0x80` | Interior rear-lid release button (GM input `TOEHKI`) |
 
-> *Source:* Wilhelm `gm/7a.md:27–40, 67`. The reference frame is from an E39 Touring (6/97), so the encoding is canonically ZKE3-GM1. Later ZKE variants may rearrange bits — flag in the open-questions section.
+> *Source:* Wilhelm `gm/7a.md:27–119`.
+
+#### `0x7A` rear doors and bit 7 — earlier reading
+
+| Source | Claim | Cite |
+|---|---|---|
+| Wilhelm (before `7fa1b69`) | `0x04` rear-RH, `0x08` rear-LH; byte 1 bit 7 unused; byte 2 bit 7 "boot release" | old `gm/7a.md` |
+| Wilhelm (current) | `0x04` / `0x08` driver-side / passenger-side rear; byte 1 bit 7 = short rear-lid release; byte 2 bit 7 = interior release button | `gm/7a.md:30–51, 69–80, 113–119` |
+
+**Resolution:** the current reading.
+**Why:** It names the GM input behind byte 2 bit 7 and shows a release sequence (`90 20` then `10 20`, `gm/7a.md:77–78`). BlueBus reads only the low nibble and the lock bits, so it does not contradict either.
 
 ### `0x76` — Visual indicators (1 byte)
 
 | Mask | Name | Meaning |
 |---|---|---|
-| `0x01` | `VISUAL_HAZARDS` | Hazard warning flashers |
-| `0x02` | `VISUAL_TURN_SIGNALS` | Turn-signal flashing (single or double cycle per GM coding) |
-| `0x04` | `VISUAL_LOW_BEAMS` | Low-beam flash |
-| `0x08` | `VISUAL_HIGH_BEAMS` | High-beam flash |
-| `0x80` | (unknown) | Possibly acoustic siren; not modelled in bimmerz; flagged in Wilhelm. |
+| `0x41` | `CRASH_STATE` | Bits 0 and 6 together: the GM's processed crash state. Not two independent flags. |
+| `0x02` | `WARNING_LIGHTS` | Flash the exterior turn-signal lamps together (lock acknowledgement, DWA). Not the cluster indicators. |
+| `0x04` | `LOW_BEAMS` | Flash low beams (DWA optical alarm). |
+| `0x08` | `HIGH_BEAMS` | Flash high beams (DWA optical alarm). |
+| `0x80` | `DWA_ALARM_ACTIVE` | DWA optical alarm running; the lamp bits added follow GM coding. |
+| `0x00` | — | Stop the indication (when no crash or alarm state is active). |
 
-> *Source:* Wilhelm `gm/76.md:22–31, 53–55`.
+> *Source:* Wilhelm `gm/76.md:17–70`.
 
-### `0x72` — Remote key entry
+#### `0x76` bits 0 and 7 — earlier reading
 
-The BlueBus handler decodes a one-byte action field as `(pkt[DB1] >> 4) & 0x0F`, with `IBUS_GM_REMOTE_KEY_UNLOCK 0x02` and `IBUS_GM_REMOTE_KEY_LOCK 0x01` as known values (`ibus.h:152–153`). Full enumeration of action values is not documented in any source.
+| Source | Claim | Cite |
+|---|---|---|
+| Wilhelm (before `7fa1b69`) | `0x01` hazards, `0x02` turn signals, `0x80` unknown (maybe acoustic) | old `gm/76.md` |
+| Wilhelm (current) | `0x01` only with `0x40` as the crash state; `0x02` warning lights (exterior turn lamps); `0x80` DWA alarm active | `gm/76.md:28–66` |
+
+**Resolution:** the current reading.
+**Why:** The new page ties each bit to GM coding switches and a DWA / crash use case; no other source covers `0x76`.
+
+### `0x72` — Remote key buttons & status (1 byte)
+
+| Mask | Field | Values |
+|---|---|---|
+| `0xF0` | Button | `0x00` none, `0x10` lock, `0x20` unlock, `0x40` boot |
+| `0x0E` | Remote-key identification | shifted left by one: key 1 = `0x02`, key 3 = `0x06`; independent of the EWS key number in `0x74` |
+| `0x01` | Key battery low | |
+
+BlueBus decodes the button as `(DB1 >> 4) & 0x0F` with `IBUS_GM_REMOTE_KEY_LOCK 0x01` and `IBUS_GM_REMOTE_KEY_UNLOCK 0x02` (`ibus.h:152–153`) — agreed with Wilhelm `gm/72.md` (lock `0x10`, unlock `0x20`).
 
 ---
 
@@ -239,12 +272,14 @@ The BlueBus handler decodes a one-byte action field as `(pkt[DB1] >> 4) & 0x0F`,
 **Example frames:**
 
 ```
-00 05 BF 7A 51 1F 8E   # driver door open, central single-locked, all windows closed (byte2 = all windows + sunroof)
-00 05 BF 7A 30 1F EF   # all doors closed, central unlocked, interior lamp on
-00 05 BF 7A 54 30 A4   # several flags set; rear/front lids closed, boot release triggered
+00 05 BF 7A 51 1F 8E   # driver front door, all windows and sunroof open, interior light on, unlocked
+00 05 BF 7A 54 00 94   # driver-side rear door open, interior light on
+00 05 BF 7A 53 40 D3   # both front doors and bonnet open
+00 05 BF 7A 90 20 70   # rear-lid release + rear lid open, unlocked
+00 05 BF 7A 10 20 F0   # rear lid open, unlocked
 ```
 
-> *Source:* Wilhelm `gm/7a.md:19–23`.
+> *Source:* Wilhelm `gm/7a.md:18–23`. (Earlier revisions of this page had wrong comments on these frames.)
 
 ### `0x79` — Door / lid status request
 
@@ -256,11 +291,11 @@ The BlueBus handler decodes a one-byte action field as `(pkt[DB1] >> 4) & 0x0F`,
 
 Example: `30 03 00 79 4A` (CCM `0x30` querying GM).
 
-> *Source:* Wilhelm `gm/79.md:11–14`.
+> *Source:* Wilhelm `gm/79.md:11–15`.
 
 ### `0x76` — Visual indicators
 
-**Direction:** any → GM (`0xBF` broadcast destination on observed frames).
+**Direction:** GM → `0xBF` (broadcast); the LCM performs the lamp output.
 
 ```
 00 04 BF 76 <bitfield> <xor>
@@ -269,17 +304,26 @@ Example: `30 03 00 79 4A` (CCM `0x30` querying GM).
 Examples:
 
 ```
-00 04 BF 76 02 CF      # activate turn signals
-00 04 BF 76 00 CD      # deactivate indicators
+00 04 BF 76 02 CF      # warning lights (e.g. lock acknowledgement)
+00 04 BF 76 00 CD      # stop
+00 04 BF 76 82 4F      # DWA optical alarm with warning lights
 ```
 
-> *Source:* Wilhelm `gm/76.md:14–17`.
+> *Source:* Wilhelm `gm/76.md:17–22, 74–79`.
 
-### `0x72` — Remote key entry
+### `0x72` — Remote key buttons & status
 
-**Direction:** GM → broadcast (consumed by LCM, EWS, BlueBus, etc.).
+**Direction:** GM → `0xBF` (consumed by LCM, IHKA, EWS, BlueBus, etc.). Also the reply to `0x71`.
 
-The DB1 byte's upper nibble carries the action; the lower nibble has not been fully characterised in surveyed sources. Real-frame examples are not in Wilhelm's `gm/` directory; capture and characterise them in a future pass.
+```
+00 04 BF 72 10 D9    # lock
+00 04 BF 72 12 DB    # lock, remote key 1
+00 04 BF 72 13 DA    # lock, remote key 1, key battery low
+00 04 BF 72 22 EB    # unlock, remote key 1
+00 04 BF 72 42 8B    # boot, remote key 1
+```
+
+> *Source:* Wilhelm `gm/72.md:3–60`.
 
 ---
 
@@ -296,7 +340,7 @@ The DB1 byte's upper nibble carries the action; the lower nibble has not been fu
 
 - **`0x7A` bitfield layout across ZKE variants.** Wilhelm's reference frame is from a ZKE3-GM1 E39 (6/97). BlueBus's handler treats the byte layout identically across variants (`handler_ibus.c:742–749`) without validating the variant — that may be fine, or it may be silently mis-decoding ZKE5 traffic. Capture and verify on an E46.
 - **Window, sunroof and mirror jobs on a car.** The E46 jobs above come from the modules' diagnostic descriptions, not from traffic. BlueBus has none, and Wilhelm has status only. Open: anti-trap while driven by job, the motor's behaviour on a lost `00`, and ZKE3's window outputs.
-- **`0x80` bit of `0x76`** — Wilhelm flags it as "unknown", possibly an acoustic indicator. Not modelled by any source. Document if traffic surfaces it.
+- **`0x78` values** — the meaning of the GM's memory bytes is TBC in Wilhelm.
 - **ZKE4 / ZKEBC1 / ZKEBC1RD command sets** — BlueBus reserves the variant constants but no source documents the on-the-wire commands. Likely post-CAN-transition modules.
 - **`0x72` action values** — only `0x01` (lock) and `0x02` (unlock) are named. Trunk release, panic, comfort open, comfort close are all known fob actions; their `0x72` byte values are undocumented in any surveyed source.
 
@@ -317,8 +361,8 @@ All at commit `cf63e71` (2026-11-08), github.com/tedsalmon/BlueBus.
 - `gm/76.md` — visual-indicators bitfield, examples.
 - `gm/79.md` — door / lid status request.
 - `gm/7a.md` — door / lid status response, including ZKE3-GM1 reference frames and central-locking semantics.
-- `02.md:125` — announce frame.
-- `README.md:115` — device-table entry.
+- `common/02.md:133` — announce frame.
+- `README.md:116` — device-table entry.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:21` — address.

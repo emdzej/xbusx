@@ -14,20 +14,20 @@
 
 ## Address
 
-`0x50`. *Sources:* BlueBus `ibus.h:23`, Wilhelm `README.md:131`, bimmerz `devices.ts:33` — agreed.
+`0x50`. *Sources:* BlueBus `ibus.h:23`, Wilhelm `README.md:132`, bimmerz `devices.ts:33` — agreed.
 
 ---
 
 ## Announce / Pong
 
-The MFL is **not documented to broadcast an announce frame** in Wilhelm's `02.md`. It does answer `0x01` Ping frames with `0x02` Pong:
+The MFL is **not documented to broadcast an announce frame** in Wilhelm's `common/02.md`. It does answer `0x01` Ping frames with `0x02` Pong:
 
 ```
 50 03 C8 01 9A          # MFL pings telephone
 C8 04 50 02 30 AE       # telephone replies with pong to MFL
 ```
 
-> *Source:* Wilhelm `02.md:56–73` shows the Pong choreography; MFL appears as the pinger, not as a stand-alone announcer.
+> *Source:* Wilhelm `common/02.md:60–77` shows the Pong choreography; MFL appears as the pinger, not as a stand-alone announcer.
 
 The absence of a stand-alone MFL announce suggests the MFL is treated as always-present from ignition KL-R upwards — modules that depend on it (radio, telephone, BlueBus) listen for its events without first checking for its presence.
 
@@ -38,7 +38,8 @@ The absence of a stand-alone MFL announce suggests the MFL is treated as always-
 | Cmd | Name | Typical `DST` | Brief | Sources |
 |---|---|---|---|---|
 | `0x32` | Volume control | RAD `0x68` *or* TEL `0xC8` | 1-byte payload: direction bit + step nibble. Routes to TEL if a hands-free call is active. | W `mfl/32.md` · BB `ibus.h:557` (`IBUS_MFL_CMD_VOL_PRESS 0x32`) · bz `mfl/types.ts:3–6` |
-| `0x3B` | Button press | RAD `0x68` *or* TEL `0xC8` | 1-byte payload: button-ID nibble + state nibble (press / hold / release). | W `mfl/3b.md` · BB `ibus.h:550` (`IBUS_MFL_CMD_BTN_PRESS 0x3B`) |
+| `0x3A` | Recirculating-air button | IHKA `0x5B` | 1-byte payload, bit 0: `0x01` press, `0x00` release. `50 04 5B 3A 01 34`. | W `mfl/3a.md` |
+| `0x3B` | Button press | RAD `0x68`, TEL `0xC8`, GT `0x3B` | 1-byte payload: button-ID nibble + state nibble (press / hold / release). The GT also listens directly and checks only `BUTTON_RT` (`0x40`; zero = the other R/T state); TEL also uses `BUTTON_TEL` (Wilhelm `mfl/3b.md:5, 53–56`). | W `mfl/3b.md` · BB `ibus.h:550` (`IBUS_MFL_CMD_BTN_PRESS 0x3B`) |
 
 ---
 
@@ -73,7 +74,7 @@ The single payload byte combines a button-ID bitfield and a state bitfield.
 | HOLD | `0b0001_0000` | `0x10` |
 | RELEASE | `0b0010_0000` | `0x20` |
 
-> *Sources:* Wilhelm `mfl/3b.md:31–46`; bimmerz `mfl/types.ts:24–46`. Agreed.
+> *Sources:* Wilhelm `mfl/3b.md:32–47`; bimmerz `mfl/types.ts:24–46`. Agreed.
 
 BlueBus uses a slightly different naming convention via constants like `IBUS_MFL_BTN_EVENT_VOICE_PRESS 0x80`, `IBUS_MFL_BTN_EVENT_VOICE_HOLD 0x90`, `IBUS_MFL_BTN_EVENT_VOICE_REL 0xA0` (`ibus.h:553–555`). These are pre-OR'd values (button + state), not separate fields.
 
@@ -81,7 +82,7 @@ BlueBus uses a slightly different naming convention via constants like `IBUS_MFL
 
 | Source | Claim | Cite |
 |---|---|---|
-| Wilhelm | TEL button bit = `0x80`; states are independent (`0x00` press, `0x10` hold, `0x20` release). Combined values: press `0x80`, hold `0x90`, release `0xA0`. | `mfl/3b.md:34–46` |
+| Wilhelm | TEL button bit = `0x80`; states are independent (`0x00` press, `0x10` hold, `0x20` release). Combined values: press `0x80`, hold `0x90`, release `0xA0`. | `mfl/3b.md:35–47` |
 | BlueBus | Single constants for the *pre-OR'd* values: `VOICE_PRESS 0x80`, `VOICE_HOLD 0x90`, `VOICE_REL 0xA0`. | `ibus.h:553–555` |
 | bimmerz | Decomposes into button mask + state mask, matches Wilhelm. | `mfl/types.ts:24–46` |
 
@@ -117,7 +118,7 @@ The MFL does not produce multi-step bytes; if the user holds the volume rocker, 
 
 The destination depends on the **R/T toggle** state held inside the MFL. The R/T button (button bit `0x40`) flips an internal latch; subsequent FORWARD/BACK/TEL/voice presses are addressed to TEL while the latch is set and to RAD otherwise.
 
-> *Source:* Wilhelm `mfl/3b.md:50–72` (R/T semantics); bimmerz `mfl/builders.ts:11–23` (encodes the same logic).
+> *Source:* Wilhelm `mfl/3b.md:58–80` (R/T semantics); bimmerz `mfl/builders.ts:11–23` (encodes the same logic).
 
 **Frame:**
 
@@ -136,7 +137,7 @@ The destination depends on the **R/T toggle** state held inside the MFL. The R/T
 50 04 C8 3B A0 07    # TEL,   release,  to TEL
 ```
 
-> *Source:* Wilhelm `mfl/3b.md:12–22`.
+> *Source:* Wilhelm `mfl/3b.md:13–23`.
 
 The `0x00` byte at the fifth position of `50 04 C8 3B 00 A7` is unusual — it has no button bit set but is interpreted as a TEL-press event in context. This appears to be an idle / heartbeat variant the MFL sends to the telephone when in R/T mode without a button physically pressed; behaviour is not fully documented.
 
@@ -198,9 +199,10 @@ where `<byte>` is `0x10` (down) or `0x11` (up).
 
 ### Wilhelm-docs
 - `mfl/32.md` — volume control bytes.
+- `mfl/3a.md` — recirculating-air button (`0x3A`, new upstream).
 - `mfl/3b.md` — button mask, state mask, R/T toggle semantics.
-- `02.md:56–73` — MFL Pong choreography (in the context of telephone presence).
-- `README.md:131` — device-table entry.
+- `common/02.md:60–77` — MFL Pong choreography (in the context of telephone presence).
+- `README.md:132` — device-table entry.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:33` — address constant.

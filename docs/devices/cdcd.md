@@ -8,7 +8,7 @@
 
 ## Address
 
-`0x76`. *Sources:* BlueBus `ibus.h:30` (`IBUS_DEVICE_CDCD`), Wilhelm `README.md:144`, Wilhelm `address.md:56`, bimmerz `devices.ts:42` — agreed.
+`0x76`. *Sources:* BlueBus `ibus.h:30` (`IBUS_DEVICE_CDCD`), Wilhelm `README.md:147`, Wilhelm `address.md:59`, bimmerz `devices.ts:42` — agreed.
 
 ## Messages
 
@@ -24,8 +24,8 @@ No per-command documentation specific to CDCD in surveyed sources. The CDCD like
 - `firmware/application/lib/ibus.h:30` — address.
 
 ### Wilhelm-docs
-- `README.md:144` — device-table entry.
-- `address.md:56` — older device-table entry.
+- `README.md:147` — device-table entry.
+- `address.md:59` — older device-table entry.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:42` — address.

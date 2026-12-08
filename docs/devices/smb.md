@@ -8,7 +8,7 @@
 
 ## Address
 
-`0xDA`. *Sources:* Wilhelm `README.md:163` (`SMB`), Wilhelm `address.md:72`, bimmerz `devices.ts:64` (`SMAD` — Seat Memory Assistant Driver) — agreed on address; name varies.
+`0xDA`. *Sources:* Wilhelm `README.md:167` (`SMB`), Wilhelm `address.md:76`, bimmerz `devices.ts:64` (`SMAD` — Seat Memory Assistant Driver) — agreed on address; name varies.
 
 SMB stands for "Seat Memory, Beifahrer" (passenger side, in German). bimmerz's `SMAD` is a different mnemonic for the same module.
 
@@ -23,8 +23,8 @@ No per-command documentation in surveyed sources.
 ## Sources
 
 ### Wilhelm-docs
-- `README.md:163` — device-table entry.
-- `address.md:72` — older device-table entry.
+- `README.md:167` — device-table entry.
+- `address.md:76` — older device-table entry.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:64` — address (`SMAD`).

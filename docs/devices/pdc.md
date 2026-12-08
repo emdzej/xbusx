@@ -14,7 +14,7 @@
 
 ## Address
 
-`0x60`. *Sources:* BlueBus `ibus.h:25`, Wilhelm `README.md:135`, bimmerz `devices.ts:36` — agreed.
+`0x60`. *Sources:* BlueBus `ibus.h:25`, Wilhelm `README.md:136`, bimmerz `devices.ts:36` — agreed.
 
 ---
 
@@ -130,7 +130,7 @@ Sent by any module that wants up-to-date distances. PDC responds with `0xA0`.
 - `firmware/application/handler/handler_ibus.c:1720–1742+` — `HandlerIBusPDCStatus` (comfort volume-lower wiring).
 
 ### Wilhelm-docs
-- `README.md:135` — device-table entry.
+- `README.md:136` — device-table entry.
 - `lcm/5a.md` — mentions PDC as observed `0x5A` sender.
 
 ### bimmerz

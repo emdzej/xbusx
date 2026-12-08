@@ -14,7 +14,7 @@
 
 ## Address
 
-`0x66`. *Sources:* Wilhelm `README.md:136` (`ALC`), Wilhelm `address.md:48`, bimmerz `devices.ts:16` (`AHL`) — agreed on address; name varies. BlueBus does not declare a constant for this address.
+`0x66`. *Sources:* Wilhelm `README.md:137` (`ALC`), Wilhelm `address.md:49`, bimmerz `devices.ts:16` (`AHL`) — agreed on address; name varies. BlueBus does not declare a constant for this address.
 
 ---
 
@@ -43,8 +43,8 @@ No per-command documentation exists in the surveyed sources.
 ## Sources
 
 ### Wilhelm-docs
-- `README.md:136` — device-table entry (`ALC`).
-- `address.md:48` — older device-table entry.
+- `README.md:137` — device-table entry (`ALC`).
+- `address.md:49` — older device-table entry.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:16` — address (`AHL`).

@@ -18,8 +18,8 @@ The driver-seat-memory module has occupied **two addresses** across chassis gene
 
 | Source | Claim | Cite |
 |---|---|---|
-| Wilhelm `README.md` | **SMF — Seat Memory, Driver** on E31. | `README.md:142` |
-| Wilhelm `address.md` | **Mirror Memory: Driver (ZKE5)** — a different device. | `address.md:54` |
+| Wilhelm `README.md` | **SMF — Seat Memory, Driver** on E31. | `README.md:144` |
+| Wilhelm `address.md` | **Mirror Memory: Driver (ZKE5)** — a different device. | `address.md:56` |
 
 **Resolution:** Chassis-dependent. On E31 the `0x71` device is the seat memory; on ZKE5 chassis (E38, E39, etc.) the same address hosts a mirror-memory module instead.
 
@@ -27,7 +27,7 @@ The driver-seat-memory module has occupied **two addresses** across chassis gene
 
 `0x72` — Driver Seat Memory on E46 / E53 / later chassis.
 
-> *Sources:* BlueBus `ibus.h:28` (`IBUS_DEVICE_SM0`), Wilhelm `README.md:143`, Wilhelm `address.md:55`, bimmerz `devices.ts:40` (`SM`) — agreed.
+> *Sources:* BlueBus `ibus.h:28` (`IBUS_DEVICE_SM0`), Wilhelm `README.md:145`, Wilhelm `address.md:57`, bimmerz `devices.ts:40` (`SM`) — agreed.
 
 The BlueBus name **SM0** ("Seat Memory — 0") matches Wilhelm's **SMF** and bimmerz's **SM**.
 
@@ -50,8 +50,8 @@ No per-command documentation in surveyed sources.
 - `firmware/application/lib/ibus.h:28` — address `0x72` (`IBUS_DEVICE_SM0`).
 
 ### Wilhelm-docs
-- `README.md:142–143` — device-table entries for `0x71` (E31) and `0x72` (E46+).
-- `address.md:54–55` — older device-table entries.
+- `README.md:144–145` — device-table entries for `0x71` (E31) and `0x72` (E46+).
+- `address.md:56–57` — older device-table entries.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:40` — address `0x72` (`SM`).

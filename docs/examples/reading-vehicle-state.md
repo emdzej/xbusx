@@ -158,7 +158,7 @@ If you're going to transmit, see [`subsystems/cdc-emulation`](../subsystems/cdc-
 
 ## What you can't easily read
 
-- **VIN** comes only from the IKE↔LCM redundant-data exchange (`0x53`/`0x54`/`0x55`). You can capture a `0x55` broadcast if you happen to be listening at startup, but otherwise need to transmit `0x53` to provoke it.
+- **VIN** comes only from the LCM's `0x54` reply in the IKE↔LCM redundant-data exchange (`0x53`/`0x54`/`0x55`); `0x55` does not carry it (Wilhelm `ike/55.md:5`). Listen at KL-15, or transmit `0x53` to provoke a `0x54`.
 - **Specific fuel level** is in the IKI 7-byte `0x13` byte 7 — but only on chassis with the IKI cluster (post Oct 2001).
 - **Steering angle, ABS state, transmission state.** These live on the D-bus, not the I/K-bus. Out of scope for this reference.
 

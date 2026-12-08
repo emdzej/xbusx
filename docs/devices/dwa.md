@@ -14,7 +14,7 @@
 
 ## Address
 
-`0x45`. *Sources:* Wilhelm `README.md:127`, Wilhelm `address.md:40` — agreed. BlueBus does not declare a `DWA` constant. bimmerz does not list `0x45`.
+`0x45`. *Sources:* Wilhelm `README.md:128`, Wilhelm `address.md:41` — agreed. BlueBus does not declare a `DWA` constant. bimmerz does not list `0x45`.
 
 ---
 
@@ -44,5 +44,5 @@ No per-command documentation exists in the surveyed sources.
 ## Sources
 
 ### Wilhelm-docs
-- `README.md:127` — device-table entry.
-- `address.md:40` — older device-table entry.
+- `README.md:128` — device-table entry.
+- `address.md:41` — older device-table entry.

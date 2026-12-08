@@ -39,7 +39,7 @@ Frame:
 - Lower nibble: gong (`0x0` none, `0x1` high single, `0x3` high double, `0x4` low single).
 - Upper nibble: chevron icon (`0x0` off, `0x1` on, `0x3` blink).
 
-> *Sources:* Wilhelm `lcm/1a.md:29–79`; BlueBus `ibus.h:207–208` for `IBUS_DATA_IKE_CCM_WRITE_CLEAR_TEXT 0x30` and `IBUS_DATA_IKE_CCM_WRITE_PERSIST_TEXT 0x36`.
+> *Sources:* Wilhelm `lcm/1a.md:36–105`; BlueBus `ibus.h:207–208` for `IBUS_DATA_IKE_CCM_WRITE_CLEAR_TEXT 0x30` and `IBUS_DATA_IKE_CCM_WRITE_PERSIST_TEXT 0x36`.
 
 **Example — display "HELLO WORLD" persistent, no gong:**
 
@@ -102,7 +102,7 @@ If your chassis has a MID (E38/E39 without nav, or any chassis with only the MID
 # Write "PLAYING…" as a title on the MID, sourced from "TEL" (0xC8)
 def mid_title(text, src=0xC8, options=0x20):  # 0x20 = UPDATE option
     cmd = 0x23
-    layout = 0x00          # DEFAULT title layout (Wilhelm telephone/23.md)
+    layout = 0x00          # DEFAULT title layout (Wilhelm tel/23.md)
     payload = [cmd, layout, options] + [ord(c) for c in text[:11]]
     return build_frame(src, 0xC0, payload)
 ```

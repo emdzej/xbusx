@@ -8,7 +8,7 @@
 
 ## Address
 
-`0x48`. *Sources:* Wilhelm `README.md:130`, Wilhelm `address.md:43` — agreed. BlueBus and bimmerz do not declare JBIT.
+`0x48`. *Sources:* Wilhelm `README.md:131`, Wilhelm `address.md:44` — agreed. BlueBus and bimmerz do not declare JBIT.
 
 ## Messages
 
@@ -21,5 +21,5 @@ No per-command documentation in surveyed sources. Likely a subset / variant of t
 ## Sources
 
 ### Wilhelm-docs
-- `README.md:130` — device-table entry.
-- `address.md:43` — older device-table entry.
+- `README.md:131` — device-table entry.
+- `address.md:44` — older device-table entry.

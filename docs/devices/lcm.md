@@ -14,7 +14,7 @@
 
 ## Address
 
-`0xD0`. *Sources:* BlueBus `ibus.h:39`, Wilhelm `README.md:164`, bimmerz `devices.ts:52` — agreed.
+`0xD0`. *Sources:* BlueBus `ibus.h:39`, Wilhelm `README.md:168`, bimmerz `devices.ts:52` — agreed.
 
 ---
 
@@ -26,7 +26,7 @@ D0 04 BF 02 01 68
 
 The LCM announces with the plain `0x02 0x01` pattern; no variant signature is carried in the announce frame. Variant detection requires a `0x00` ident exchange (diagnostic).
 
-> *Source:* Wilhelm `02.md:133`.
+> *Source:* Wilhelm `common/02.md:141`.
 
 ---
 
@@ -73,7 +73,7 @@ The lamp-status `0x5B` payload is *not* structurally identical across variants. 
 |---|---|---|
 | BlueBus inline comment | "L / R Lamp Byte = 0, Blink Byte = 2" | `ibus.h:286–292` |
 | BlueBus per-variant constants | Bytes differ by variant (see table above). | `ibus.h:304–358` |
-| Wilhelm `lcm/5b.md` | Documents one byte-by-byte layout, with LCM_III and LCM_IV example frames; does not enumerate the variants. | `lcm/5b.md:16–83` |
+| Wilhelm `lcm/5b.md` | Documents one byte-by-byte layout, with LCM_III and LCM_IV example frames; does not enumerate the variants. | `lcm/5b.md:16–74` |
 
 **Resolution:** Use the per-variant table. Treat the generic comment at `ibus.h:286–292` as describing the simplest case (LCM_II family); it is not accurate for LME38, LCM, LCM_A, or the LSZ family.
 **Why:** The per-variant `#define`s are the values BlueBus actually compiles against; the comment is a historical artefact. Wilhelm's lack of variant-aware enumeration is a coverage gap.
@@ -101,11 +101,11 @@ For the `0x00` ident response and `0x90` IO-status response, BlueBus parses the 
 
 | Cmd | Name | Typical `DST` | Brief | Sources |
 |---|---|---|---|---|
-| `0x02` | Pong / Announce | `BF` | Module presence. | W `02.md:133` |
+| `0x02` | Pong / Announce | `BF` | Module presence. | W `common/02.md:141` |
 | `0x00` | Ident response (diagnostic) | DIA (`0x3F`) | Variant identification — carries DI / CI. Used by BlueBus's `IBusGetLMVariant`. | BB `ibus.c:1477–1515` |
 | `0x54` | Redundant data response | IKE `0x80` | VIN, mileage, etc. — answers IKE's `0x53` request. Used for OBC display refresh. | BB `ibus.c:1384–1415` · W `ike/54.md` |
 | `0x5B` | Cluster indicators | `BF` (broadcast) | Lamp status (turn / high beam / fog / parking) + check-control bulb-fault flags. Periodic broadcast. | W `lcm/5b.md` · BB `ibus.h:282` (`IBUS_LCM_LIGHT_STATUS_RESP`) |
-| `0x5C` | Dimmer status | `BF` | Dimmer voltage (cluster backlight intensity control). | BB `ibus.h:283` (`IBUS_LCM_DIMMER_STATUS`) |
+| `0x5C` | Instrument backlight (58G) | `BF` | Byte 1 = dimmer level (`0xFF` brightest), byte 2 `0x00`. Reply to `0x5D`. `D0 05 BF 5C FF 00 C9`. | BB `ibus.h:283` (`IBUS_LCM_DIMMER_STATUS`) · W `lcm/5c.md` — agreed |
 | `0x90` | IO status (diagnostic) | DIA | Dimmer / front load / rear load / photo cell. Reply to DIA's `0x0B` job. | BB `ibus.h:284` (`IBUS_LCM_IO_STATUS`) |
 
 ---
@@ -117,7 +117,11 @@ For the `0x00` ident response and `0x90` IO-status response, BlueBus parses the 
 | `0x0B` | Diagnostic read (IO status) | DIA | Trigger `0x90` response. | BB `ibus.h:364–370` |
 | `0x0C` | Diagnostic activate (bulb test) | DIA | Activate specific bulbs for self-test or comfort lighting (welcome / follow-me-home). | BB `ibus.c:2825–2947` (`IBusCommandLMActivateBulbs`) |
 | `0x53` | Redundant data request | IKE `0x80` | Asks LCM for VIN / mileage. | BB `ibus.h:218` · W `ike/53.md` |
-| `0x5A` | Cluster indicators request | any | Asks LCM to re-broadcast `0x5B`. Observed senders include GT `0x3B` and PDC `0x60` (purpose unclear in those contexts). | W `lcm/5a.md` |
+| `0x55` | Replicate data | IKE `0x80` | Mileage, SII trip counter, last oil service, time-inspection counter (8 bytes, no VIN); the LCM validates the mileage first. | BB `ibus.h:219` · W `ike/55.md` |
+| `0x18` | Speed / RPM | IKE `0x80` | The LCM tests the raw speed byte for zero (stationary vs moving) and averages RPM for its oil-level evaluation. | W `ike/18.md` |
+| `0x5A` | Cluster indicators request | IKE `0x80` (also GT `0x3B`, PDC `0x60` in older notes) | Asks LCM to re-broadcast `0x5B`; the cluster uses it when it needs the lamp state now. | W `lcm/5a.md` |
+| `0x5D` | Instrument backlight request | MFL `0x50`, IKE `0x80`, BMBT `0xF0` | Asks for `0x5C`. `80 03 D0 5D 0E`. | W `lcm/5d.md` |
+| `0x52` | Check Control message relay | RDC and others → CCM `0x30` | Relays another module's warning into the LCM's four relay slots; see [ccm](ccm.md). | W `lcm/52.md` |
 
 The LCM's check-control message write (`0x1A` to IKE) is **not** addressed to the LCM as DST — it originates from the CCM (`0x30`) on early E38s and from the IKE itself on integrated-CCM chassis. See `0x1A` in [Per-message detail](#per-message-detail) below for the disambiguation.
 
@@ -159,7 +163,9 @@ The LCM's check-control message write (`0x1A` to IKE) is **not** addressed to th
 |---|---|
 | `0x02` | CCM_BRAKE |
 | `0x04` | INDICATORS |
+| `0x08` | CCM_TAIL |
 | `0x20` | CCM_REVERSE |
+| `0x40` | CCM_TRAILER |
 
 **Byte 3** — KOMBI-cluster low-cluster faults / fog-rear switch:
 
@@ -167,13 +173,16 @@ The LCM's check-control message write (`0x1A` to IKE) is **not** addressed to th
 |---|---|
 | `0x01` | KOMBI_BRAKE_RIGHT |
 | `0x02` | KOMBI_BRAKE_LEFT |
+| `0x04` | KOMBI_TAIL_RIGHT |
+| `0x08` | KOMBI_TAIL_LEFT |
 | `0x10` | KOMBI_LOW_RIGHT |
 | `0x20` | KOMBI_LOW_LEFT |
 | `0x40` | FOG_REAR_SWITCH |
+| `0x80` | KOMBI_REAR_COMBINED |
 
-**Byte 4** (LCM_IV, LSZ_2 only): one undefined bit (`0x01`).
+**Byte 4** (LCM_IV, LSZ_2 only): bit 0 `VARIANT_EXTENSION_B0` (name only; was "unknown").
 
-> *Source:* Wilhelm `lcm/5b.md:30–83`. bimmerz mirrors at `lcm/types.ts:27–58`.
+> *Source:* Wilhelm `lcm/5b.md:30–74`. bimmerz mirrors at `lcm/types.ts:27–58`.
 
 ### `0x51` — Check Control Status (1 byte, low-cluster chassis only)
 
@@ -182,13 +191,13 @@ The LCM's check-control message write (`0x1A` to IKE) is **not** addressed to th
 | 0 | Brake fluid low |
 | 1 | Fasten seatbelt |
 | 2 | Key in ignition |
-| 3 | (unknown) |
+| 3 | Preheating (diesel preheat indicator) |
 | 4 | Washer fluid low |
-| 5 | (unknown) |
+| 5 | Catalytic-converter overheat (Japan-market) |
 | 6 | Oil level |
-| 7 | (unknown) |
+| 7 | (not defined) |
 
-> *Source:* Wilhelm `lcm/51.md:25–37`.
+> *Source:* Wilhelm `lcm/51.md:25–34, 69–75`. (Before upstream `7fa1b69` bits 3, 5 and 7 were "unknown"; the same page's oil-level example checksum was also corrected there to `30 04 BF 51 40 9A`.)
 
 E46 and later moved these sensors directly into the IKE; `0x51` exists only for backward compatibility on KOMBI-equipped chassis.
 
@@ -196,16 +205,9 @@ E46 and later moved these sensors directly into the IKE; `0x51` exists only for 
 
 `0x1A` is sent **to** the IKE (`0x80`) as a CCM write. On early E38s with a discrete CCM, the source is `0x30` (CCM); on later integrated-CCM chassis, the IKE generates `0x1A` internally based on `0x5B` lamp-fault flags it sees from the LCM. **The LCM is not the source nor the destination of `0x1A`** — it is the upstream lamp-fault sensor that drives the chain.
 
-Display-type byte values:
+The format (display byte, options byte, optional 20-character text) is documented on [ccm](ccm.md#0x1a--check-control-message).
 
-| Value | Meaning |
-|---|---|
-| `0x30` | Clear |
-| `0x35` | Recall |
-| `0x36` | Persist (priority 1, stays on) |
-| `0x37` | Alert (priority 2, 20 s, gong) |
-
-> *Source:* Wilhelm `lcm/1a.md:29–42`. BlueBus has the persist / clear pair at `ibus.h:207–208`.
+> *Source:* Wilhelm `lcm/1a.md`. BlueBus has the persist / clear pair at `ibus.h:207–208`.
 
 ---
 
@@ -267,7 +269,7 @@ Examples:
 
 Example: `30 04 BF 51 01 DB` — CCM reporting brake fluid low.
 
-> *Source:* Wilhelm `lcm/51.md:1–100`.
+> *Source:* Wilhelm `lcm/51.md:1–106`.
 
 ### `0x54` — Redundant data response (brief)
 
@@ -325,8 +327,8 @@ The dimmer's internal checksum (`IBusGetLMDimmerChecksum`, `ibus.c:1452–1463`)
 - `lcm/51.md` — `0x51` Check-Control Status (KOMBI-cluster only).
 - `lcm/5a.md` — `0x5A` cluster-indicators request.
 - `lcm/5b.md` — `0x5B` cluster-indicators response, with LCM_III / LCM_IV example frames.
-- `02.md:133` — announce frame.
-- `README.md:164` — device-table entry.
+- `common/02.md:141` — announce frame.
+- `README.md:168` — device-table entry.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:52` — address.

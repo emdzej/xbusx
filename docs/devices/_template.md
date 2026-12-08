@@ -18,7 +18,7 @@
 
 Example:
 
-> `0x80`. *Sources:* BlueBus `ibus.h:32`, Wilhelm `README.md:146`, bimmerz `devices.ts:44` — agreed.
+> `0x80`. *Sources:* BlueBus `ibus.h:32`, Wilhelm `README.md:149`, bimmerz `devices.ts:44` — agreed.
 
 If sources disagree on the address, use a conflict block.
 
@@ -26,13 +26,13 @@ If sources disagree on the address, use a conflict block.
 
 ## Announce / Pong
 
-*How this device identifies itself on the bus at power-up (cmd `0x02`). Variant signature byte if applicable. Cross-reference Wilhelm `02.md` if it documents this device.*
+*How this device identifies itself on the bus at power-up (cmd `0x02`). Variant signature byte if applicable. Cross-reference Wilhelm `common/02.md` if it documents this device.*
 
 Example:
 
 > **Announce frame:** `80 04 BF 02 01 38` — IKE announces to global broadcast with variant signature `0x01`.
 >
-> *Source:* Wilhelm `02.md:131`.
+> *Source:* Wilhelm `common/02.md:139`.
 >
 > The IKE does not distinguish high vs. low cluster in its announce signature; both use `0x01`.
 

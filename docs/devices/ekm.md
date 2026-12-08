@@ -8,7 +8,7 @@
 
 ## Address
 
-`0x69`. *Sources:* Wilhelm `README.md:138`, Wilhelm `address.md:50` — agreed. BlueBus and bimmerz do not declare EKM at `0x69`. (bimmerz has `EKM 0x02` — see [`devices/README.md`](README.md#bimmerz-one-off-outliers) for that disagreement.)
+`0x69`. *Sources:* Wilhelm `README.md:140`, Wilhelm `address.md:52` — agreed. BlueBus and bimmerz do not declare EKM at `0x69`. (bimmerz has `EKM 0x02` — see [`devices/README.md`](README.md#bimmerz-one-off-outliers) for that disagreement.)
 
 ## Messages
 
@@ -21,5 +21,5 @@ No per-command documentation in surveyed sources. The EKM likely emits a subset 
 ## Sources
 
 ### Wilhelm-docs
-- `README.md:138` — device-table entry.
-- `address.md:50` — older device-table entry.
+- `README.md:140` — device-table entry.
+- `address.md:52` — older device-table entry.

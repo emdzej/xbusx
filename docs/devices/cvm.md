@@ -8,7 +8,7 @@
 
 ## Address
 
-`0x9C`. *Sources:* Wilhelm `README.md:150`, bimmerz `devices.ts:46` (`MM3`) — agreed on address; name disagreement.
+`0x9C`. *Sources:* Wilhelm `README.md:153`, bimmerz `devices.ts:46` (`MM3`) — agreed on address; name disagreement.
 
 bimmerz `MM3` ("Mirror Memory 3") at `0x9C` does not match Wilhelm's CVM identification. The address itself is agreed; the device identity is contested.
 
@@ -21,7 +21,7 @@ bimmerz `MM3` ("Mirror Memory 3") at `0x9C` does not match Wilhelm's CVM identif
 ## Sources
 
 ### Wilhelm-docs
-- `README.md:150` — device-table entry (CVM).
+- `README.md:153` — device-table entry (CVM).
 
 ### bimmerz
 - `packages/bus/src/devices.ts:46` — address (`MM3`).

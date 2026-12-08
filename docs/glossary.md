@@ -123,7 +123,7 @@ Acronyms and terms used throughout this reference. Where a device has a full pag
 | **ARQ** | Automatic Retransmission reQuest. Re-send on missed loopback. See [`protocol/link-and-timing`](protocol/link-and-timing.md#arq--automatic-retransmission). |
 | **CCM** (the *message*) | Check Control Message — the user-facing warning text written via `0x1A`. Distinct from the device CCM. See [`ccm`](devices/ccm.md). |
 | **OBC** | On-Board Computer — the trip-computer feature set hosted on the IKE / GT. See [`subsystems/obc-display (planned)`](subsystems/obc-display.md). |
-| **Pong / Announce** | The `0x02` module-presence frame. Bit 0 set = announce; clear = pong reply to a ping. See Wilhelm `02.md`. |
+| **Pong / Announce** | The `0x02` module-presence frame. Bit 0 set = announce; clear = pong reply to a ping. See Wilhelm `common/02.md`. |
 | **Ping** | The `0x01` liveness probe. |
 | **Gateway** | The IKE's role on chassis with both K and I — forwards cross-bus traffic. See [`protocol/addressing`](protocol/addressing.md#the-gateway-ike-bridges-k-bus-and-i-bus). |
 | **Loopback** | The transmitter observes its own emitted bytes back on RX — used as an implicit ACK. See [`protocol/link-and-timing`](protocol/link-and-timing.md#arq--automatic-retransmission). |

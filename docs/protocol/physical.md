@@ -38,7 +38,7 @@ At 9 600 baud with 8E1 framing, each byte takes approximately **1.14 ms** on the
 
 The two buses are **electrically identical** — same baud rate, same framing, same signalling levels, same transceivers can be used on either. What differs is only which devices are wired to which bus.
 
-> *Source:* Wilhelm `README.md:58–60`: "Both of these bus systems are technically identical, the only difference is their use by model."
+> *Source:* Wilhelm `README.md:59–61`: "Both of these bus systems are technically identical, the only difference is their use by model."
 
 Software targeting one bus side cannot reach devices on the other without the IKE gateway — see [`addressing`](addressing.md#the-gateway-ike-bridges-k-bus-and-i-bus).
 
@@ -78,7 +78,7 @@ An active device additionally needs:
 - `firmware/application/lib/ibus.h:654` — baud-rate comment.
 
 ### Wilhelm-docs
-- `README.md:58–60` — K-bus / I-bus electrical equivalence.
+- `README.md:59–61` — K-bus / I-bus electrical equivalence.
 
 ### External (not folded in)
 - Melexis TH3122 datasheet — authoritative for voltage levels, fault behaviour, line-driver characteristics.

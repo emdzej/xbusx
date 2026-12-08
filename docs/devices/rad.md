@@ -14,7 +14,7 @@
 
 ## Address
 
-`0x68`. *Sources:* BlueBus `ibus.h:26`, Wilhelm `README.md:137`, bimmerz `devices.ts:37` — agreed.
+`0x68`. *Sources:* BlueBus `ibus.h:26`, Wilhelm `README.md:139`, bimmerz `devices.ts:37` — agreed.
 
 ---
 
@@ -39,14 +39,14 @@ The variant is not signalled in the `0x02` announce — BlueBus infers it from o
 
 ## Announce / Pong
 
-Wilhelm `02.md` lists two announce frames for `0x68`:
+Wilhelm `common/02.md` lists two announce frames for `0x68`:
 
 ```
 68 04 FF 02 01 90      # C23 BM   (broadcast LOC)
 68 04 BF 02 01 D0      # BM53     (broadcast GLO)
 ```
 
-> *Source:* Wilhelm `02.md:128–130`.
+> *Source:* Wilhelm `common/02.md:136–138`.
 
 Note the different broadcast targets (`0xFF` vs `0xBF`) — see [Open questions](#open-questions--tbc).
 
@@ -57,16 +57,20 @@ Note the different broadcast targets (`0xFF` vs `0xBF`) — see [Open questions]
 | Cmd | Name | Typical `DST` | Brief | Sources |
 |---|---|---|---|---|
 | `0x21` | C43 screen update | GT `0x3B` | C43-style 11-char display update. Overloaded — same byte is also used by RAD to write MID menus and by GT to write displays without cursor. Context disambiguates. | BB `ibus.h:233` (`IBUS_CMD_RAD_C43_SCREEN_UPDATE`), `:236` (`IBUS_CMD_RAD_WRITE_MID_MENU`) |
-| `0x23` | Title text (update main area) | GT `0x3B`, IKE `0x80`, or `0xFF` | Title / mode / frequency / metadata display. Includes property (`0x03`/`0x04`) and discard (`0x07`/`0x08`) sub-string markers. | W `radio/23.md` · BB `ibus.h:232` (`IBUS_CMD_RAD_UPDATE_MAIN_AREA`), `:235` (`IBUS_CMD_RAD_WRITE_MID_DISPLAY`) |
+| `0x21` | Menu text (station / menu list) | GT `0x3B` | Layout `0x60` (menu), function `0x00`; split-screen station fields use indexes `0x40`–`0x49`. Writing it replaces a displayed NG station list. SDRS `0x73` uses the same format. Common command: buffered writes are confirmed by GT `0x22`. | W `rad/21.md:3–4, 28, 36, 42`, `common/21.md` |
+| `0x23` | Title text (update main area) | GT `0x3B`, IKE `0x80`, or `0xFF` | Title / mode / frequency / metadata display. Includes property (`0x03`/`0x04`) and discard (`0x07`/`0x08`) sub-string markers. | W `rad/23.md` · BB `ibus.h:232` (`IBUS_CMD_RAD_UPDATE_MAIN_AREA`), `:235` (`IBUS_CMD_RAD_WRITE_MID_DISPLAY`) |
+| `0x24` | Property text | GT `0x3B`, `0xFF` | Replaces the `0x03`…`0x04` substring of the preceding `0x23` title (e.g. the frequency); layout `0x40` = analogue radio. | W `rad/24.md:27, 31`, `common/24.md` |
 | `0x32` | Volume set | broadcast | Volume update emitted by the radio (separate from the user-input `0x32` sent by MFL / BMBT). | BB `ibus.h:169, 238` |
 | `0x33` | Playback control | broadcast | Play / pause / track / disc-change driver. | BB `ibus.h:239` (`IBUS_CMD_RAD_PLAYBACK_CTRL`) |
-| `0x36` | EQ (Tone) | GT `0x3B` | Update EQ display (balance / bass / fader / treble). Signed-magnitude 5-bit values. | W `radio/36.md` |
-| `0x37` | Tone / Select menu | GT `0x3B` | Tells GT which Tone or Select menu to load. NG-Radio encodes source (radio / CDC) and active state. | W `radio/37.md` |
-| `0x46` | Screen mode update / Request UI | GT `0x3B` | The radio's side of the radio↔GT arbitration: priority bits, hide-body flags. | W `radio/46.md` · BB `ibus.h:231, 255–257` |
+| `0x36` | EQ (Tone) | GT `0x3B` | Update EQ display (balance / bass / fader / treble). Signed-magnitude 5-bit values. | W `rad/36.md` |
+| `0x37` | Tone / Select menu | GT `0x3B` | Tells GT which Tone or Select menu to load. NG-Radio encodes source (radio / CDC) and active state. | W `rad/37.md` |
+| `0x46` | Screen mode update / Request UI | GT `0x3B` | The radio's side of the radio↔GT arbitration: priority bits, hide-body flags. | W `rad/46.md` · BB `ibus.h:231, 255–257` |
 | `0x4A` | LED / tape control | BMBT `0xF0` | Drive the BMBT LED and tape transport (eject / play / FF / RW / dolby / side). | BB `ibus.h:229` (`IBUS_CMD_RAD_LED_TAPE_CTRL`) |
+| `0xA5` | Body text | GT `0x3B` | Individual display fields: layout `0x62` = radio display (title / body fields), `0x60` = menu / index. Offset byte = character offset + 1. SDRS uses the same format. | W `rad/a5.md:31–32`, `common/a5.md` |
+| `0xA8` | TMC response | NAV `0x7F`, GT `0x3B` | RDS / TMC record stream; low nibble of each record's type byte selects the record (raw group `x0`, general RDS group `x1`, status `x2`, service descriptor `x3`, input mask `x4`, …, BPF TMC state `xF`). | W `rad/a8.md:3–4, 19–27` |
 | `0xC0` | Set menu mode (C43) | GT `0x3B` | C43-only: enter menu mode. | BB `ibus.h:234` (`IBUS_CMD_RAD_C43_SET_MENU_MODE`) |
 | `0xC4` | Title-mode flags (C43) | — | C43 title-text layout bitfield. | BB `ibus.h:517` (`IBUS_C43_TITLE_MODE`) |
-| `0xD4` | NG-Radio station list | GT `0x3B` | BM54-only: buffered station-name list with selected marker. Split across multiple frames for >3 entries. | W `radio/d4.md` |
+| `0xD4` | NG-Radio station list | GT `0x3B` | Buffered station-name list with selected marker, split across frames for >3 entries. On the BM54 used only in FMD mode; SDRS `0x73` sends the same format. | W `rad/d4.md:4, 8, 59` |
 
 ---
 
@@ -77,9 +81,11 @@ Note the different broadcast targets (`0xFF` vs `0xBF`) — see [Open questions]
 | `0x32` | Volume control (user input) | MFL `0x50`, BMBT `0xF0` | Up / down + step. RAD applies the change and may emit a confirming `0x32` back. | W `mfl/32.md`, `bmbt/32.md` |
 | `0x38` | CDC request | CDC `0x18` (or BlueBus impersonating CDC) | Play / pause / track / disc / status request. | BB `ibus.h:73` (`IBUS_COMMAND_CDC_REQUEST`) |
 | `0x3B` | MFL buttons | MFL `0x50` | FORWARD / BACK button events (track skip on radio). | W `mfl/3b.md` |
-| `0x45` | Set radio UI (GT reply) | GT `0x3B` | GT side of the `0x46`/`0x45` arbitration — forces the radio to background or sets display priority. | W `radio/46.md:7–12` · BB `ibus.h:180` (`IBUS_CMD_GT_SCREEN_MODE_SET`) |
+| `0x45` | Set radio UI (GT reply) | GT `0x3B` | GT side of the `0x46`/`0x45` arbitration — forces the radio to background or sets display priority. | W `rad/46.md:7–12` · BB `ibus.h:180` (`IBUS_CMD_GT_SCREEN_MODE_SET`) |
 | `0x47`, `0x48` | BMBT buttons | BMBT `0xF0` | Hard / soft button events relevant to radio (presets, tone, AM / FM, tape, mode). | W `bmbt/48.md` |
-| `0x4E` | Input source | GT `0x3B` | Switch between radio and TV audio input. | W `radio/4e.md` |
+| `0x22` | Text display confirmation | GT `0x3B` | Confirms a buffered run of `0x21` writes; byte 1 = number of buffered writes, byte 2 = `0xFF`. | W `common/22.md:3, 20–27` |
+| `0x4E` | Input source | GT `0x3B`, NAV `0x7F` | Radio / TV audio input (GT); navigation announcement with volume (NAV). | W `rad/4e.md:3–4, 14–16` |
+| `0xA7` | TMC request | NAV `0x7F` | Configures the radio's RDS / TMC receiver; byte 1 is a selector (`0x20` reset, `0x31` enable / disable, `0x34` receive inputs — bit 0 TMC traffic group, bit 1 RDS clock-time, `0x38` read them back, `0x3F` availability, …). BM54 analysed. | W `rad/a7.md:3, 17–27` |
 
 ---
 
@@ -99,8 +105,9 @@ Same layout as documented on the MFL and BMBT pages — bit 0 is direction, uppe
 | `0x04` | Hide body — Select overlay. |
 | `0x08` | Hide body — Tone overlay. |
 | `0x0C` | Hide body — Menu overlay (`IBUS_RAD_HIDE_BODY`). |
+| `0x10` | NG UI / station-list state; independent of priority and hide flags (GT's `0x45` has the matching bit). Wilhelm `rad/46.md:25, 30`. |
 
-> *Source:* Wilhelm `radio/46.md:23–29`; BlueBus `ibus.h:255–257`.
+> *Source:* Wilhelm `rad/46.md:23–29`; BlueBus `ibus.h:255–257`.
 
 ### Volume direction
 
@@ -123,35 +130,52 @@ Same layout as documented on the MFL and BMBT pages — bit 0 is direction, uppe
 
 One byte: bits 7–5 select the property (balance / bass / fader / treble), bits 4–0 are a signed-magnitude value. Bass / treble: ±6 steps. Fader / balance: ±10 steps.
 
-> *Source:* Wilhelm `radio/36.md:32–84`.
+> *Source:* Wilhelm `rad/36.md:34–86`.
 
-### `0x37` — Tone / Select function bits
+### `0x37` — Tone / Select menu bits
 
-The high two bits (`0xC0`) distinguish:
+Variable length: one data byte normally, at least four for Tone Set. Byte 1:
 
-| Value | Meaning |
-|---|---|
-| `0x00` | NG Select |
-| `0x40` | Legacy Select |
-| `0x80` | Tone Set |
-| `0xC0` | Tone (display) |
+| Bits | Field | Values |
+|---|---|---|
+| 7–6 | Function | `0x00` Select · `0x40` Select (BM23: GT takes the source from the `0x23` layout) · `0x80` Tone Set (open and fill) · `0xC0` Tone (cursor update) |
+| 5–4 | Row index | `0x00` row A (default) … `0x30` row D. The NG UI lists rows bottom-up, so row A is the bottom item there. |
+| 3–2 | Source | `0x04` tuner · `0x08` tape · `0x0C` CDC (not used with BM23) |
+| 0 | Row active | GT draws the row as pressed (not used with BM23) |
 
-NG-Select payloads additionally encode source (radio / CDC) and active state in the lower bits.
+Tone Set adds bytes 2–5: bass, treble, fader, balance (5-bit values in the `0x36` encoding). An extended form with an 8-character string (flag in byte 8 bit 0) exists, use unknown.
 
-> *Source:* Wilhelm `radio/37.md:39–99`.
+> *Source:* Wilhelm `rad/37.md:9, 39–71, 84–86, 103–114`. The example tables in the same page still use the old names (`FUNCTION_SELECT_NG`, `SOURCE_RADIO`); their values (`0x34`, `0x35`, `0x3C` …) match this key.
+
+#### `0x37` function `0x40` — "Legacy Select" or "BM23 Select"
+
+| Source | Claim | Cite |
+|---|---|---|
+| Wilhelm (before `7fa1b69`) | `0x40` = legacy (pre-NG) Select | old `radio/37.md` |
+| Wilhelm (current) | `0x40` = `FUNCTION_SELECT_BM23`; all other radios use `0x00` | `rad/37.md:111–112` |
+
+**Resolution:** `0x40` is the BM23's Select; `0x00` is Select for BM24, BM53 and BM54.
+**Why:** The current page replaces the old naming and explains the BM23's different Select / Tone handling (`rad/37.md:9`).
 
 ### `0x4E` — Input source
 
-Two-byte payload. Byte 0 bit 0:
+Two data bytes. The meaning of byte 1 depends on the sender:
 
-| Value | Source |
-|---|---|
-| `0x00` | Radio |
-| `0x01` | TV |
+| Sender | Byte 1 | Byte 2 |
+|---|---|---|
+| GT `0x3B` | bit 0: `0` radio, `1` TV | reserved |
+| NAV `0x7F` | bits 2–0 = `0b100` navigation source; bit 3 sign; bits 7–4 navigation-volume magnitude (`0x3C` = +3) | bit 7: mute the background audio |
+| RAD → GT (reply direction) | bits 2–0 = `0b110`; bit 3 sign; bits 7–4 magnitude (0–9): the current navigation volume | reserved |
 
-Byte 1: unused.
+```
+3B 05 68 4E 01 00 19    # set source TV
+3B 05 68 4E 00 00 18    # set source radio
+7F 05 68 4E 3C 00 60    # navigation source, navigation volume +3
+```
 
-> *Source:* Wilhelm `radio/4e.md:13–29`.
+> *Source:* Wilhelm `rad/4e.md:14–16, 21–55, 85–100, 116`.
+
+The video module also sends this command, as SRC `0x3B`, when it is coded for a car without a GT — see [vid](vid.md#0x4e--radio-source-vm-as-sender).
 
 ---
 
@@ -182,7 +206,7 @@ Decoded:
 - Discard region `0x07 20 20 20 20 20 0x08` — five spaces, to be ignored.
 - Visible string `"CD 1-01"`.
 
-> *Source:* Wilhelm `radio/23.md:20–38`.
+> *Source:* Wilhelm `rad/23.md:17–24`.
 
 ### `0x46` — Screen-mode update / Request UI
 
@@ -199,9 +223,9 @@ Decoded:
 68 04 3B 46 0C 1D      # hide menu overlay
 ```
 
-> *Source:* Wilhelm `radio/46.md:15–29`.
+> *Source:* Wilhelm `rad/46.md:15–29`.
 
-The full arbitration choreography is in *subsystems/radio-gt-arbitration (planned)*; the long-form treatment is in Wilhelm's `radio/arbitration.md` (814 lines).
+The full arbitration choreography is in *subsystems/radio-gt-arbitration (planned)*; the long-form treatment is in Wilhelm's `rad/arbitration.md` (814 lines).
 
 ### `0x4A` — LED / tape control
 
@@ -211,13 +235,13 @@ The full arbitration choreography is in *subsystems/radio-gt-arbitration (planne
 
 **Direction:** RAD → GT `0x3B`. One-byte payload — property bits and signed-magnitude value.
 
-> *Source:* Wilhelm `radio/36.md`.
+> *Source:* Wilhelm `rad/36.md`.
 
 ### `0x37` — Tone / Select menu
 
 **Direction:** RAD → GT `0x3B`. Tells the GT which menu to render.
 
-> *Source:* Wilhelm `radio/37.md`.
+> *Source:* Wilhelm `rad/37.md`.
 
 ### `0xD4` — NG-Radio station list (BM54 only)
 
@@ -225,7 +249,7 @@ The full arbitration choreography is in *subsystems/radio-gt-arbitration (planne
 
 Variable-length. Header carries message type (ACK / SET / LIST), station count, and message-index (for multi-frame splits). The body holds up to three null-terminated station names per frame, max 8 chars each. The string terminator with bit 4 set marks the **currently selected station**.
 
-> *Source:* Wilhelm `radio/d4.md`.
+> *Source:* Wilhelm `rad/d4.md`.
 
 ---
 
@@ -261,16 +285,17 @@ Variable-length. Header carries message type (ACK / SET / LIST), station count, 
 - `firmware/application/ui/cd53.c` — UI emulating a C43-style radio display; the densest concrete example of how the radio-side protocol is used.
 
 ### Wilhelm-docs
-- `radio/23.md` — title text.
-- `radio/36.md` — EQ.
-- `radio/37.md` — Tone / Select menu.
-- `radio/46.md` — screen-mode update / request UI.
-- `radio/4e.md` — input source.
-- `radio/arbitration.md` — the 814-line radio↔GT arbitration treatment.
-- `radio/d4.md` — NG-Radio station list.
-- `radio/service_mode.md` — radio service mode.
-- `02.md:128–130` — announce frames (C23 BM and BM53 variants).
-- `README.md:137` — device-table entry.
+- `rad/21.md`, `rad/23.md`, `rad/24.md`, `rad/a5.md` — menu, title, property and body text (radio values); the shared formats are in `common/21.md`, `common/23.md`, `common/24.md`, `common/a5.md`, the buffer confirmation in `common/22.md`.
+- `rad/36.md` — EQ.
+- `rad/37.md` — Tone / Select menu.
+- `rad/46.md` — screen-mode update / request UI.
+- `rad/4e.md` — input source.
+- `rad/arbitration.md` — the 814-line radio↔GT arbitration treatment.
+- `rad/d4.md` — NG-Radio station list.
+- `rad/a7.md`, `rad/a8.md` — TMC request and response (BM54 / MK4 analysed).
+- `rad/service_mode.md` — radio service mode.
+- `common/02.md:136–138` — announce frames (C23 BM and BM53 variants).
+- `README.md:139` — device-table entry.
 
 ### bimmerz
 - `packages/bus/src/devices.ts:37` — address.
