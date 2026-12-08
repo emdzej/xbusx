@@ -38,9 +38,14 @@ export interface WebSerialTransportOptions {
  * (`@emdzej/dbus-devices`) for D-bus (DS2) framing. Defaults match the
  * 9600 8E1 wire format shared by both buses on BMW chassis.
  *
- * Teardown follows the WICG-recommended pattern: cancel the active reader so
- * the in-flight `read()` resolves with `done: true`, release the lock, then
- * close the port.
+ * Reading follows the WICG pattern for errors: a parity, framing or overrun
+ * error (routine on a real bus) ends the current reader with an error, and
+ * the port then offers a fresh `readable`. The read loop emits the error and
+ * carries on with the new stream; it stops only on close, or when the port
+ * has no `readable` left (a fatal error, such as the device unplugged).
+ *
+ * Teardown: cancel the active reader so the in-flight `read()` resolves with
+ * `done: true`, release the lock, then close the port.
  */
 export class WebSerialTransport implements Transport {
   readonly events: TypedEmitter<TransportEvents>
@@ -80,7 +85,6 @@ export class WebSerialTransport implements Transport {
     if (this.port.readable === null || this.port.writable === null) {
       throw new Error('Web Serial port opened without readable/writable streams.')
     }
-    this.reader = this.port.readable.getReader()
     this.writer = this.port.writable.getWriter()
     this.opened = true
     this.events.emit('open')
@@ -130,23 +134,28 @@ export class WebSerialTransport implements Transport {
   }
 
   private async readLoop(): Promise<void> {
-    const reader = this.reader
-    if (reader === undefined) return
-    try {
-      while (true) {
-        const { value, done } = await reader.read()
-        if (done) break
-        if (value !== undefined && value.byteLength > 0) {
-          this.events.emit('data', value)
-        }
-      }
-    } catch (err) {
-      this.events.emit('error', err instanceof Error ? err : new Error(String(err)))
-    } finally {
+    while (this.opened && this.port.readable !== null) {
+      const reader = this.port.readable.getReader()
+      this.reader = reader
       try {
-        reader.releaseLock()
-      } catch {
-        // Already released by cancel(); ignore.
+        while (true) {
+          const { value, done } = await reader.read()
+          if (done) break
+          if (value !== undefined && value.byteLength > 0) {
+            this.events.emit('data', value)
+          }
+        }
+      } catch (err) {
+        // A non-fatal error (parity, framing, overrun) ends this reader; the
+        // port offers a fresh `readable`, so report it and keep reading.
+        this.events.emit('error', err instanceof Error ? err : new Error(String(err)))
+      } finally {
+        try {
+          reader.releaseLock()
+        } catch {
+          // Already released by cancel(); ignore.
+        }
+        if (this.reader === reader) this.reader = undefined
       }
     }
   }
