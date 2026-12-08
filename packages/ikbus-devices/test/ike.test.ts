@@ -147,9 +147,8 @@ describe('IKE twin', () => {
       encode(
         buildIKEReplicateData({
           mileageKm: 243500,
-          tbcRaw: 0x40,
-          fuelLitres: 640,
-          oilRaw: 0,
+          siiTripCounter: 0x4040,
+          lastOilServiceKm: 0,
           timeDays: 628,
         }),
       ),
@@ -157,9 +156,8 @@ describe('IKE twin', () => {
 
     expect(fn).toHaveBeenCalledWith({
       mileageKm: 243500,
-      tbcRaw: 0x40,
-      fuelLitres: 640,
-      oilRaw: 0,
+      siiTripCounter: 0x4040,
+      lastOilServiceKm: 0,
       timeDays: 628,
     })
     expect(ike.state.replicate?.mileageKm).toBe(243500)

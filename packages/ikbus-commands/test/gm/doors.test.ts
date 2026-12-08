@@ -29,22 +29,46 @@ describe('parseDoorsStatus', () => {
     expect(state.interiorLamp).toBe(false)
   })
 
+  it('decodes the Wilhelm rear-lid release sequence (gm/7a.md:77–78)', () => {
+    // 00 05 BF 7A 90 20 70 then 00 05 BF 7A 10 20 F0
+    const first = parseDoorsStatus(
+      decode(new Uint8Array([0x00, 0x05, 0xbf, 0x7a, 0x90, 0x20, 0x70])),
+    )
+    expect(first.rearLidRelease).toBe(true)
+    expect(first.rearLidOpen).toBe(true)
+    expect(first.centralLock).toBe('UNLOCKED')
+    const second = parseDoorsStatus(
+      decode(new Uint8Array([0x00, 0x05, 0xbf, 0x7a, 0x10, 0x20, 0xf0])),
+    )
+    expect(second.rearLidRelease).toBe(false)
+    expect(second.interiorRearLidRelease).toBe(false)
+  })
+
+  it('reads 0x04 as the driver-side rear door (Wilhelm 00 05 BF 7A 54 00 94)', () => {
+    const state = parseDoorsStatus(
+      decode(new Uint8Array([0x00, 0x05, 0xbf, 0x7a, 0x54, 0x00, 0x94])),
+    )
+    expect(state.rearDriverSideDoorOpen).toBe(true)
+    expect(state.rearPassengerSideDoorOpen).toBe(false)
+  })
+
   it('round-trips a complex state', () => {
     const original = {
       driverDoorOpen: true,
       passengerDoorOpen: false,
-      rearRightDoorOpen: true,
-      rearLeftDoorOpen: false,
+      rearDriverSideDoorOpen: true,
+      rearPassengerSideDoorOpen: false,
       centralLock: 'UNLOCKED' as const,
       interiorLamp: true,
+      rearLidRelease: false,
       driverWindowOpen: true,
       passengerWindowOpen: false,
-      rearRightWindowOpen: false,
-      rearLeftWindowOpen: true,
+      rearDriverSideWindowOpen: false,
+      rearPassengerSideWindowOpen: true,
       sunroofOpen: true,
       rearLidOpen: false,
       frontLidOpen: true,
-      bootReleaseTriggered: false,
+      interiorRearLidRelease: false,
     }
     const built = buildDoorsStatus(original)
     const parsed = parseDoorsStatus(decode(encode(built)))

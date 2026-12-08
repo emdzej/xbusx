@@ -12,7 +12,12 @@ describe('parseCDCStatus', () => {
     )
     expect(frame.status).toBe('PLAYING')
     expect(frame.function).toBe('PLAYING')
-    expect(frame.errorFlags).toEqual({ highTemp: false, noDisc: false, noMagazine: false })
+    expect(frame.errorFlags).toEqual({
+      highTemp: false,
+      cdError: false,
+      noDisc: false,
+      noMagazine: false,
+    })
     expect(frame.magazineMask).toBe(0x01)
     expect(frame.disc).toBe(1)
     expect(frame.track).toBe(9)
@@ -61,5 +66,34 @@ describe('buildCDCStatus', () => {
         expect(parsed.function).toBe(fn)
       }
     }
+  })
+})
+
+describe('CDC status — extended MP3 form (Wilhelm cdc/39.md at 7fa1b69)', () => {
+  it('decodes the 11-byte BM53 example with folder / track', () => {
+    // 18 0E 68 39 02 89 00 01 00 01 09 00 01 01 01 C4
+    const frame = parseCDCStatus(
+      decode(
+        new Uint8Array([
+          0x18, 0x0e, 0x68, 0x39, 0x02, 0x89, 0x00, 0x01, 0x00, 0x01, 0x09, 0x00, 0x01, 0x01, 0x01,
+          0xc4,
+        ]),
+      ),
+    )
+    expect(frame.status).toBe('PLAYING')
+    expect(frame.function).toBe('PLAYING')
+    expect(frame.extended).toEqual({ auxiliary: 0, folderTrack: true, folder: 1, track: 1 })
+  })
+
+  it('round-trips the extended form and the CD-error bit', () => {
+    const built = buildCDCStatus({
+      status: 'PLAYING',
+      function: 'PLAYING',
+      errorFlags: { cdError: true },
+      extended: { auxiliary: 0, folderTrack: true, folder: 3, track: 12 },
+    })
+    const frame = parseCDCStatus(decode(encode(built)))
+    expect(frame.errorFlags.cdError).toBe(true)
+    expect(frame.extended).toEqual({ auxiliary: 0, folderTrack: true, folder: 3, track: 12 })
   })
 })

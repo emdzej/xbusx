@@ -7,7 +7,7 @@ export const CMD_RAD_EQ = 0x36
 /**
  * `0x36` Radio EQ — Tone (EQ) display update from Radio to GT.
  *
- * Source: Wilhelm `radio/36.md`.  Direction Radio (`0x68`) → GT
+ * Source: Wilhelm `rad/36.md`.  Direction Radio (`0x68`) → GT
  * (`0x3B`).  BMBT only.
  *
  * One-byte payload: high 3 bits = PROPERTY, low 5 bits = VALUE
@@ -52,7 +52,7 @@ export interface BuildRADEqUpdateArgs {
   destination?: DeviceAddress
   property: number
   /** Raw 5-bit value (sign bit `0x10` | magnitude low 4).  Per Wilhelm
-   *  the encoding is non-linear; use the table values from `radio/36.md`. */
+   *  the encoding is non-linear; use the table values from `rad/36.md`. */
   rawValue: number
 }
 

@@ -13,7 +13,8 @@ describe('parseSensors — IKE 3-byte payload', () => {
     expect(state.brakePadsWorn).toBe(false)
     expect(state.transmissionFailsafe).toBe(false)
     expect(state.engineRunning).toBe(false)
-    expect(state.driverDoorOpen).toBe(false)
+    expect(state.vehicleDriving).toBe(false)
+    expect(state.fuelTankCapOpen).toBe(false)
     expect(state.gear).toBe('NONE')
     expect(state.auxHeat).toBe(false)
     expect(state.auxVent).toBe(false)
@@ -96,5 +97,29 @@ describe('buildSensors', () => {
   it('omitting fields produces an all-zero frame', () => {
     const built = buildSensors({})
     expect(Array.from(built.payload)).toEqual([0x13, 0x00, 0x00, 0x00])
+  })
+})
+
+describe('parseSensors — bits added from Wilhelm ike/13.md at 7fa1b69', () => {
+  it('reads byte 2 bit 1 as vehicle driving and byte 3 bit 5 as fuel cap open', () => {
+    const msg = buildSensors({ vehicleDriving: true, fuelTankCapOpen: true, gear: 'D' })
+    const state = parseSensors(decode(encode(msg)))
+    expect(state.vehicleDriving).toBe(true)
+    expect(state.fuelTankCapOpen).toBe(true)
+    expect(state.gear).toBe('D')
+  })
+
+  it('decodes the IKI byte-6 oil-level, BFD and CAN-invalid bits', () => {
+    // 80 0A BF 13 00 00 00 00 00 B5 47 <xor>: b6 = 0xB5 = CAN invalid, BFD 3, sensor fault, oil low
+    const body = [0x80, 0x0a, 0xbf, 0x13, 0x00, 0x00, 0x00, 0x00, 0x00, 0xb5, 0x47]
+    const xor = body.reduce((a, b) => a ^ b, 0)
+    const state = parseSensors(decode(new Uint8Array([...body, xor])))
+    expect(state.engineOilLevelLow).toBe(true)
+    expect(state.engineOilLevelPredrive).toBe(false)
+    expect(state.engineOilLevelSensorFault).toBe(true)
+    expect(state.dscInactive).toBe(false)
+    expect(state.bfdRequest).toBe(3)
+    expect(state.canDataInvalid).toBe(true)
+    expect(state.fuelLevel).toBe(0x47)
   })
 })

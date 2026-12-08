@@ -10,7 +10,7 @@ export const CMD_NAV_TELEMATICS_LOCATION = 0xa4
  * UTC time) to the telephone module, primarily for BMW Assist emergency
  * calls.  Sent at 30-second intervals when signal is locked.
  *
- * Source: Wilhelm `nav/a2.md`.  Direction NAV (`0x7F`) → Telephone
+ * Source: Wilhelm `tel/a2.md`.  Direction NAV (`0x7F`) → Telephone
  * (`0xC8`).  Fixed 17 data bytes after the command.
  */
 export interface NAVTelematicsCoordinates {
@@ -77,7 +77,7 @@ export function parseNAVTelematicsCoordinates(message: IKBusMessage): NAVTelemat
  * vehicle's current location.  Used alongside `0xA2` for emergency
  * calls.
  *
- * Source: Wilhelm `nav/a4.md`.  Direction NAV (`0x7F`) → Telephone
+ * Source: Wilhelm `tel/a4.md`.  Direction NAV (`0x7F`) → Telephone
  * (`0xC8`).  Fixed 32 data bytes after the command.
  */
 export const NAV_ADDRESS_TYPE = {

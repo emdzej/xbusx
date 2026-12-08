@@ -16,6 +16,7 @@ export type CDCSubcommand =
   | 'SCAN'
   | 'RANDOM_MODE'
   | 'CHANGE_TRACK'
+  | 'ID3'
   | 'UNKNOWN'
 
 export const CDC_SUBCOMMAND_VALUES = {
@@ -29,6 +30,8 @@ export const CDC_SUBCOMMAND_VALUES = {
   SCAN: 0x07,
   RANDOM_MODE: 0x08,
   CHANGE_TRACK: 0x0a,
+  /** Wilhelm `cdc/38.md:44, 79–84`: ID3 text support, param `0x00` on, `0x01` off. */
+  ID3: 0x0c,
 } as const
 
 const SUBCMD_BY_BYTE = new Map<number, CDCSubcommand>(

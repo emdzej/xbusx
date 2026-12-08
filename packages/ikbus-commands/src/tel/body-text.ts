@@ -15,7 +15,7 @@ export const CMD_TEL_BODY_TEXT = 0xa5
  * by letting the sender specify a cursor offset within a long line of
  * text.  Effectively allows breaking a single line into multiple frames.
  *
- * Source: Wilhelm `telephone/a5.md`.  Direction TEL (`0xC8`) → GT
+ * Source: Wilhelm `tel/a5.md`.  Direction TEL (`0xC8`) → GT
  * (`0x3B`).  Layout is `DETAIL` (`0xF1`) in every observed Wilhelm frame.
  *
  * Wire layout:

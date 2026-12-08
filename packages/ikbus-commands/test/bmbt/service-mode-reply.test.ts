@@ -75,7 +75,7 @@ describe('parseBMBTBrightnessReply', () => {
   it('decodes a Wilhelm brightness step', () => {
     // F0 04 3B 06 80 49  — Wilhelm shows this as "0" (mid-slider)
     const msg = decode(new Uint8Array([0xf0, 0x04, 0x3b, 0x06, 0x80, 0x49]))
-    expect(parseBMBTBrightnessReply(msg)).toEqual({ rawByte: 0x80 })
+    expect(parseBMBTBrightnessReply(msg)).toEqual({ rawByte: 0x80, value: 0 })
   })
 })
 
@@ -87,5 +87,18 @@ describe('buildBMBTServiceReply', () => {
 
   it('refuses empty data', () => {
     expect(() => buildBMBTServiceReply({ data: [] })).toThrow(CommandPayloadError)
+  })
+})
+
+describe('parseBMBTBrightnessReply — sign-magnitude (Wilhelm bmbt/06.md:76)', () => {
+  it('decodes min, max and a negative step', () => {
+    const reply = (b: number) => {
+      const body = [0xf0, 0x04, 0x3b, 0x06, b]
+      return decode(new Uint8Array([...body, body.reduce((a, x) => a ^ x, 0)]))
+    }
+    expect(parseBMBTBrightnessReply(reply(0xff)).value).toBe(-127)
+    expect(parseBMBTBrightnessReply(reply(0x7f)).value).toBe(127)
+    expect(parseBMBTBrightnessReply(reply(0x8c)).value).toBe(-12)
+    expect(parseBMBTBrightnessReply(reply(0x18)).value).toBe(24)
   })
 })

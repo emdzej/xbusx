@@ -8,7 +8,7 @@ export const CMD_PONG = 0x02
  *   - bit 0 (`0x01`) = announce flag (1 = announce, 0 = pong reply)
  *   - bits 3-7 (`0xF8`) = device-variant signature
  *
- * Per Wilhelm `02.md` the variant byte values vary per device:
+ * Per Wilhelm `common/02.md` the variant byte values vary per device:
  *   BMBT 4x3       = 0x00
  *   BMBT 16x9 tape = 0x30
  *   BMBT 16x9 CD   = 0x70

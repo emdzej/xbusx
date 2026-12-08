@@ -6,6 +6,27 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 loosely — minor version bumps may carry small breaking changes
 until 1.0.
 
+## Unreleased
+
+Reconciled with Wilhelm-docs upstream `7fa1b69` (2026-10-30, 51 commits after the previously cited `526f4d4`).
+
+### Changed (breaking)
+
+- `ike/sensors`: byte 2 bit 1 is `vehicleDriving` (was `driverDoorOpen`).
+- `ike/redundant-data`, `ike/replicate-data`: bytes 7–8 are one `siiTripCounter`; `tbcRaw`, `fuelLitres`, `oilRaw` replaced by `siiTripCounter` and `lastOilServiceKm` (100 km units).
+- `ike/temperature`: coolant is signed with the `0x7F` escape and extension byte (range −128..255).
+- `rls/light-sensor`: `intensity` replaced by `brightnessLevel` (1 = darkest … 5 = brightest; the old reading was reversed); `LIGHT_INTENSITY_STEPS` replaced by `LIGHT_BRIGHTNESS_LEVELS`.
+- `gm/doors`: rear door / window fields renamed to driver-side / passenger-side; `bootReleaseTriggered` is now `interiorRearLidRelease`.
+- `gm/visual-indicators`: fields are `crashState`, `warningLights`, `lowBeams`, `highBeams`, `dwaAlarmActive` (was `hazards`, `turnSignals`, …, `unknown`).
+- `bmbt/buttons` soft buttons (`0x47`): two data bytes (control + button), as on the wire; the parser still accepts the one-byte form.
+- `ews/key-status`: `buildKeyStatusRequest` sends the `00 00 80` payload by default.
+
+### Added
+
+- New fields: IKI sensor byte 6 (oil level, BFD, CAN invalid), fuel-cap bit; OBC `limitWarning`; telephone status `phoneMenu`, `screenLocked`, `adapterInstalled`, `noNetwork`; radio `0x46` `ngUi`; CDC `cdError`, `ID3` request and the extended MP3 status; radio `0x4E` navigation form; BMBT brightness `value`; GM remote-key ID and battery bit; EWS status bits.
+- `ONL` (`0x67`) address and stub device.
+- Docs: Wilhelm citations moved to the renamed paths (`rad/`, `tel/`, `common/`) and current line numbers; new device content for ONL, TCU, IHKA, FMBT, CID, RDC, MRS, EHC, EWS, SHD, DSP, SES; video-module page from a firmware disassembly.
+
 ## 0.1.0 — 2026-05-24
 
 Initial public release. The protocol library, devices, transports,

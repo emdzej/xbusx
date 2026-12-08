@@ -71,6 +71,9 @@ export const IHKA = stub('IHKA', DEVICE_ADDRESSES.IHKA)
 // 0x66 — Active / Adaptive Light Control
 export const ALC = stub('ALC', DEVICE_ADDRESSES.ALC)
 
+// 0x67 — GM logical GATS / service interface (Wilhelm `onl/00.md`); see docs/devices/onl.md
+export const ONL = stub('ONL', DEVICE_ADDRESSES.ONL)
+
 // 0x69 — Electronic Body Module (E31)
 export const EKM = stub('EKM', DEVICE_ADDRESSES.EKM)
 

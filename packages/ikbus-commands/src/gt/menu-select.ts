@@ -8,7 +8,7 @@ export const CMD_GT_MENU_SELECT = 0x20
  * Menu selection broadcast from the GT (Graphics Terminal) when the user
  * picks an item from the main menu.
  *
- * Source: Wilhelm `telephone/20.md`.  The only documented use case is
+ * Source: Wilhelm `tel/20.md`.  The only documented use case is
  * the "Telephone" main-menu selection: `3B 05 FF 20 02 0C`.
  *
  * Direction GT (`0x3B`) → broadcast (`0xFF`).

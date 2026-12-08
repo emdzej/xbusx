@@ -34,6 +34,8 @@ export const DEVICE_ADDRESSES = {
   IHKA: 0x5b,
   PDC: 0x60,
   ALC: 0x66,
+  /** GM logical GATS / service interface (Wilhelm `README.md:138`, `onl/00.md`). */
+  ONL: 0x67,
   RAD: 0x68,
   EKM: 0x69,
   DSP: 0x6a,
@@ -54,6 +56,8 @@ export const DEVICE_ADDRESSES = {
   EHC: 0xac,
   SES: 0xb0,
   RFIR: 0xb9,
+  /** Japanese navigation; Wilhelm's `README.md:161` now names `0xBB` "TV (in Video Module)" —
+   *  the address is shared by role (see `docs/devices/README.md`). */
   NAJ: 0xbb,
   GLO: 0xbf,
   MID: 0xc0,

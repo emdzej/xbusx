@@ -5,40 +5,36 @@ import { assertCommand, assertPayloadLength, makeMessage } from '../internal.js'
 export const CMD_IKE_REPLICATE_DATA = 0x55
 
 /**
- * Per-property layout in the 8-byte data block (Wilhelm `ike/55.md`).  The
- * cluster broadcasts these values to the LCM whenever any of them ticks
- * over an interval (mileage step, fuel step, day rollover).
+ * `0x55` Replicate Data — the cluster pushes the eight non-VIN redundant-data
+ * bytes to the LCM whenever any interval changes.  Same structure as bytes
+ * 5–12 of the LCM's `0x54` reply (Wilhelm `ike/55.md:3–26`, at `7fa1b69`).
  *
  * Byte indices into `payload[1..8]`:
  *
- *   0..1  Mileage     uint16 big-endian, × 100 = km
- *   2     TBC         uint8 — undocumented unit, surfaced raw
- *   3     Fuel        uint8, × 10 = litres
- *   4..5  Oil         uint16 big-endian — undocumented unit, surfaced raw
- *   6..7  Time        uint16 big-endian = days
+ *   0..1  Mileage                  uint16 big-endian, × 100 = km
+ *   2..3  SII trip counter         uint16 big-endian, opaque
+ *   4..5  Last oil service at      uint16 big-endian, × 100 = km
+ *   6..7  Time-inspection counter  uint16 big-endian = days
+ *
+ * Earlier Wilhelm revisions read bytes 2 and 3 as a "TBC" byte and a fuel
+ * byte (× 10 L); the current page treats them as one counter.
  */
 export interface IKEReplicateData {
   mileageKm: number
-  tbcRaw: number
-  fuelLitres: number
-  oilRaw: number
+  siiTripCounter: number
+  lastOilServiceKm: number
   timeDays: number
 }
 
 export function parseIKEReplicateData(message: IKBusMessage): IKEReplicateData {
   assertCommand(message, CMD_IKE_REPLICATE_DATA)
   assertPayloadLength(message, 9)
-  const mileage = (message.payload[1]! << 8) | message.payload[2]!
-  const tbc = message.payload[3]!
-  const fuel = message.payload[4]!
-  const oil = (message.payload[5]! << 8) | message.payload[6]!
-  const time = (message.payload[7]! << 8) | message.payload[8]!
+  const p = message.payload
   return {
-    mileageKm: mileage * 100,
-    tbcRaw: tbc,
-    fuelLitres: fuel * 10,
-    oilRaw: oil,
-    timeDays: time,
+    mileageKm: ((p[1]! << 8) | p[2]!) * 100,
+    siiTripCounter: (p[3]! << 8) | p[4]!,
+    lastOilServiceKm: ((p[5]! << 8) | p[6]!) * 100,
+    timeDays: (p[7]! << 8) | p[8]!,
   }
 }
 
@@ -46,50 +42,40 @@ export interface BuildIKEReplicateDataArgs {
   source?: DeviceAddress
   destination?: DeviceAddress
   mileageKm: number
-  /** Raw byte for the TBC field.  Unit/scale not publicly documented. */
-  tbcRaw: number
-  fuelLitres: number
-  /** Raw uint16 for the Oil field.  Unit/scale not publicly documented. */
-  oilRaw: number
+  siiTripCounter: number
+  lastOilServiceKm: number
   timeDays: number
 }
 
+function word(name: string, value: number): number {
+  if (!Number.isInteger(value) || value < 0 || value > 0xffff) {
+    throw new CommandPayloadError(`${name} ${value} out of range 0..65535`)
+  }
+  return value
+}
+
 /**
- * Build a `0x55` Replicate-Data broadcast from IKE → LCM.  All numeric
- * inputs round to the nearest representable step (× 100 km for mileage,
- * × 10 L for fuel, uint16 for the rest).
+ * Build a `0x55` Replicate-Data frame from IKE → LCM.  Mileage and oil service
+ * round to the nearest 100 km.
  */
 export function buildIKEReplicateData(args: BuildIKEReplicateDataArgs): IKBusMessage {
-  const mileageWord = Math.round(args.mileageKm / 100)
-  const fuelByte = Math.round(args.fuelLitres / 10)
-  if (mileageWord < 0 || mileageWord > 0xffff) {
-    throw new CommandPayloadError(`Mileage word ${mileageWord} out of range 0..65535`)
-  }
-  if (fuelByte < 0 || fuelByte > 0xff) {
-    throw new CommandPayloadError(`Fuel byte ${fuelByte} out of range 0..255`)
-  }
-  if (args.tbcRaw < 0 || args.tbcRaw > 0xff) {
-    throw new CommandPayloadError(`TBC byte ${args.tbcRaw} out of range 0..255`)
-  }
-  if (args.oilRaw < 0 || args.oilRaw > 0xffff) {
-    throw new CommandPayloadError(`Oil word ${args.oilRaw} out of range 0..65535`)
-  }
-  if (args.timeDays < 0 || args.timeDays > 0xffff) {
-    throw new CommandPayloadError(`Time-days word ${args.timeDays} out of range 0..65535`)
-  }
+  const mileage = word('Mileage word', Math.round(args.mileageKm / 100))
+  const sii = word('SII trip counter', args.siiTripCounter)
+  const oil = word('Oil-service word', Math.round(args.lastOilServiceKm / 100))
+  const time = word('Time-days word', args.timeDays)
   return makeMessage(
     args.source ?? DEVICE_ADDRESSES.IKE,
     args.destination ?? DEVICE_ADDRESSES.LCM,
     [
       CMD_IKE_REPLICATE_DATA,
-      (mileageWord >> 8) & 0xff,
-      mileageWord & 0xff,
-      args.tbcRaw & 0xff,
-      fuelByte & 0xff,
-      (args.oilRaw >> 8) & 0xff,
-      args.oilRaw & 0xff,
-      (args.timeDays >> 8) & 0xff,
-      args.timeDays & 0xff,
+      (mileage >> 8) & 0xff,
+      mileage & 0xff,
+      (sii >> 8) & 0xff,
+      sii & 0xff,
+      (oil >> 8) & 0xff,
+      oil & 0xff,
+      (time >> 8) & 0xff,
+      time & 0xff,
     ],
   )
 }

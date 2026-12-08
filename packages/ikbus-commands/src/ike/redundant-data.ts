@@ -27,27 +27,30 @@ export function buildIKERedundantDataRequest(args: {
 
 /**
  * `0x54` Redundant Data — LCM's reply with its mirrored cluster
- * service-data: VIN, mileage, time-/distance-to-service.  13-byte
- * data payload after the command byte.
+ * service-data: VIN, mileage, SII trip counter, last oil service and the
+ * time-inspection counter.  13-byte data payload after the command byte.
  *
- * Source: Wilhelm `ike/54.md`.  Direction LCM (`0xD0`) → IKE (`0x80`).
+ * Source: Wilhelm `ike/54.md:3–96` (at `7fa1b69`).  Direction LCM (`0xD0`)
+ * → IKE (`0x80`).
  *
  * Wire example: `D0 10 80 54 41 42 12 34 50 09 86 40 46 00 00 04 03 EF`
- * decodes to VIN "AB12345", 243800 km, TBC byte 0x40, 700 L fuel, oil
- * `00 00`, time 1027 days.
+ * decodes to VIN "AB12345", 243 800 km, SII trip counter `0x4046`, last
+ * oil service 0 km, 1027 days.
+ *
+ * Bytes 7–8 are one big-endian 16-bit SII trip counter.  Earlier Wilhelm
+ * revisions split them into an unknown byte and a "consumed fuel" byte;
+ * the current page says they must not be split (`ike/54.md:19`).
  */
 export interface IKERedundantData {
   /** 7-character VIN: 2 ASCII letters + 5 packed-BCD digits. */
   vin: string
   /** Mileage in km, in 100 km increments (decoded). */
   mileageKm: number
-  /** TBC byte; per Wilhelm always `0x40` in observed frames.  Surfaced raw. */
-  tbcRaw: number
-  /** Consumed fuel in litres, in 10-L increments (decoded). */
-  fuelLitres: number
-  /** Last-oil-service raw 16-bit value.  Unit not publicly documented. */
-  oilRaw: number
-  /** Time inspection counter in days. */
+  /** SII trip counter, opaque big-endian 16-bit value. */
+  siiTripCounter: number
+  /** Last oil service at, in km (100 km increments). */
+  lastOilServiceKm: number
+  /** Time-inspection counter in days. */
   timeDays: number
 }
 
@@ -86,21 +89,16 @@ function encodeVin(vin: string): Uint8Array {
 
 export function parseIKERedundantData(message: IKBusMessage): IKERedundantData {
   assertCommand(message, CMD_IKE_REDUNDANT_DATA)
-  // 1 cmd + 5 VIN + 2 mileage + 1 TBC + 1 fuel + 2 oil + 2 time = 14 bytes
+  // 1 cmd + 5 VIN + 2 mileage + 2 SII trip + 2 oil + 2 time = 14 bytes
   assertPayloadLength(message, 14)
   const vinBytes = message.payload.slice(1, 6)
-  const mileage = (message.payload[6]! << 8) | message.payload[7]!
-  const tbcRaw = message.payload[8]!
-  const fuelByte = message.payload[9]!
-  const oilRaw = (message.payload[10]! << 8) | message.payload[11]!
-  const timeDays = (message.payload[12]! << 8) | message.payload[13]!
+  const p = message.payload
   return {
     vin: decodeVin(vinBytes),
-    mileageKm: mileage * 100,
-    tbcRaw,
-    fuelLitres: fuelByte * 10,
-    oilRaw,
-    timeDays,
+    mileageKm: ((p[6]! << 8) | p[7]!) * 100,
+    siiTripCounter: (p[8]! << 8) | p[9]!,
+    lastOilServiceKm: ((p[10]! << 8) | p[11]!) * 100,
+    timeDays: (p[12]! << 8) | p[13]!,
   }
 }
 
@@ -109,46 +107,38 @@ export interface BuildIKERedundantDataArgs {
   destination?: DeviceAddress
   vin: string
   mileageKm: number
-  /** Defaults to `0x40` (the only value observed in Wilhelm). */
-  tbcRaw?: number
-  fuelLitres: number
-  /** Raw 16-bit oil field. */
-  oilRaw: number
+  siiTripCounter: number
+  lastOilServiceKm: number
   timeDays: number
+}
+
+function word(name: string, value: number): number {
+  if (!Number.isInteger(value) || value < 0 || value > 0xffff) {
+    throw new CommandPayloadError(`${name} ${value} out of 16-bit range`)
+  }
+  return value
 }
 
 export function buildIKERedundantData(args: BuildIKERedundantDataArgs): IKBusMessage {
   const vinBytes = encodeVin(args.vin)
-  const mileageWord = Math.round(args.mileageKm / 100)
-  const fuelByte = Math.round(args.fuelLitres / 10)
-  if (mileageWord < 0 || mileageWord > 0xffff) {
-    throw new CommandPayloadError(`mileageKm ${args.mileageKm} → word ${mileageWord} out of range`)
-  }
-  if (fuelByte < 0 || fuelByte > 0xff) {
-    throw new CommandPayloadError(`fuelLitres ${args.fuelLitres} → byte ${fuelByte} out of range`)
-  }
-  if (args.oilRaw < 0 || args.oilRaw > 0xffff) {
-    throw new CommandPayloadError(`oilRaw out of 16-bit range`)
-  }
-  if (args.timeDays < 0 || args.timeDays > 0xffff) {
-    throw new CommandPayloadError(`timeDays out of 16-bit range`)
-  }
-  const tbc = args.tbcRaw ?? 0x40
-  if (tbc < 0 || tbc > 0xff) throw new CommandPayloadError(`tbcRaw out of byte range`)
+  const mileage = word('mileageKm / 100', Math.round(args.mileageKm / 100))
+  const sii = word('siiTripCounter', args.siiTripCounter)
+  const oil = word('lastOilServiceKm / 100', Math.round(args.lastOilServiceKm / 100))
+  const time = word('timeDays', args.timeDays)
   return makeMessage(
     args.source ?? DEVICE_ADDRESSES.LCM,
     args.destination ?? DEVICE_ADDRESSES.IKE,
     [
       CMD_IKE_REDUNDANT_DATA,
       ...vinBytes,
-      (mileageWord >> 8) & 0xff,
-      mileageWord & 0xff,
-      tbc & 0xff,
-      fuelByte & 0xff,
-      (args.oilRaw >> 8) & 0xff,
-      args.oilRaw & 0xff,
-      (args.timeDays >> 8) & 0xff,
-      args.timeDays & 0xff,
+      (mileage >> 8) & 0xff,
+      mileage & 0xff,
+      (sii >> 8) & 0xff,
+      sii & 0xff,
+      (oil >> 8) & 0xff,
+      oil & 0xff,
+      (time >> 8) & 0xff,
+      time & 0xff,
     ],
   )
 }

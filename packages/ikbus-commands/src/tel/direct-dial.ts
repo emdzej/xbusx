@@ -8,7 +8,7 @@ export const CMD_TEL_DIRECT_DIAL = 0x2d
  * `0x2D` Direct Dial — GT instructs the Telephone to dial a number
  * directly without going through the GT's dial UI.
  *
- * Source: Wilhelm `telephone/2d.md`.  Direction GT (`0x3B`) → Telephone
+ * Source: Wilhelm `tel/2d.md`.  Direction GT (`0x3B`) → Telephone
  * (`0xC8`).  Per Wilhelm, only works with BMW Assist-compatible phone
  * modules.
  *

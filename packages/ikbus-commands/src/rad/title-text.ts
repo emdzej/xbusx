@@ -5,7 +5,7 @@ export const CMD_RAD_TITLE_TEXT = 0x23
 
 /**
  * Parsed `0x23` title-text frame.  The layout and options bytes have
- * device-specific meanings (per Wilhelm `radio/23.md` and `telephone/23.md`);
+ * device-specific meanings (per Wilhelm `rad/23.md` and `tel/23.md`);
  * this codec exposes them as raw bytes — semantic decoding is the caller's
  * responsibility.
  */

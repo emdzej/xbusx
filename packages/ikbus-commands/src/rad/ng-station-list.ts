@@ -9,7 +9,7 @@ export const CMD_RAD_NG_STATION_LIST = 0xd4
  * (FM directory) split-screen mode to push the radio's station list to
  * the GT, plus the responses on selection.
  *
- * Source: Wilhelm `radio/d4.md`.  Direction varies by message type:
+ * Source: Wilhelm `rad/d4.md`.  Direction varies by message type:
  *
  *   ACK_RESPONSE  (0x01): GT (`0x3B`) → Radio (`0x68`) — short ack
  *   SET_STATION   (0x02): GT (`0x3B`) → Radio (`0x68`) — pick station N
@@ -24,7 +24,7 @@ export const CMD_RAD_NG_STATION_LIST = 0xd4
  * than 3 are split across `msgIndex` 0, 1, …
  */
 /**
- * **Note on the codes:** Wilhelm `radio/d4.md` has internally
+ * **Note on the codes:** Wilhelm `rad/d4.md` has internally
  * inconsistent docs.  Its "Message Type" table reads `ACK_RESPONSE=0x01,
  * SET_STATION=0x02` but its worked examples have the codes swapped:
  *

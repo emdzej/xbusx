@@ -12,7 +12,9 @@ export const CMD_IKE_CLUSTER_BUTTON = 0x57
  * (`0xFF`).  Wire example: `80 04 FF 57 01` (CHECK press),
  * `80 04 FF 57 41` (CHECK release).
  *
- * Single-byte payload after `0x57`:
+ * Single-byte event after `0x57` (Wilhelm `ike/57.md:18–22` lists the values
+ * `0x01` CHECK press, `0x41` CHECK release, `0x02` BC press; this codec models
+ * them as the two fields below):
  *
  *   bit 6 (0x40)  STATE — 0 = press, 1 = release
  *   bits 1..0     BUTTON — 0b01 CHECK, 0b10 STALK (BC)

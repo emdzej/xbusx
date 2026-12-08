@@ -8,7 +8,7 @@ export const CMD_TEL_MENU_TEXT = 0x21
  * `0x21` "Menu Text: Telephone" — paints a layout's worth of menu text
  * onto the GT (or MID).
  *
- * Source: Wilhelm `telephone/21.md`.  Direction TEL (`0xC8`) → GT
+ * Source: Wilhelm `tel/21.md`.  Direction TEL (`0xC8`) → GT
  * (`0x3B`) (the canonical case Wilhelm describes); the same command also
  * goes TEL → MID (`0xC0`) on E46/E83/E85 chassis.
  *

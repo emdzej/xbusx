@@ -6,32 +6,45 @@ export const CMD_RAD_TONE_SELECT = 0x37
 
 /**
  * `0x37` Radio Tone/Select — radio loads the Tone (EQ) or Select
- * (playback options) menu on the GT.  Layout varies by FUNCTION:
+ * (playback options) menu on the GT.
  *
- *   FUNCTION_SELECT_NG (`0b00`)  — short 1-byte payload with ROW |
- *                                  SOURCE | OPTS sub-fields.
- *   FUNCTION_SELECT    (`0b01`)  — short 1-byte payload, legacy radios.
- *   FUNCTION_TONE_SET  (`0b10`)  — extended 4-byte payload encoding
- *                                  bass/treble/fader/balance values.
- *   FUNCTION_TONE      (`0b11`)  — short 1-byte payload, tone menu.
+ * Byte 1 (Wilhelm `rad/37.md:39–114`, at `7fa1b69`):
  *
- * Source: Wilhelm `radio/37.md`.  Direction Radio (`0x68`) → GT (`0x3B`).
+ *   bits 7–6  FUNCTION   `0x00` Select · `0x40` Select (BM23: the GT takes the
+ *                        source from the `0x23` layout) · `0x80` Tone Set ·
+ *                        `0xC0` Tone (cursor update)
+ *   bits 5–4  ROW_INDEX  row A..D
+ *   bits 3–2  SOURCE     `0x04` tuner · `0x08` tape · `0x0C` CDC (not BM23)
+ *   bit  0    ROW_ACTIVE row drawn as pressed (not BM23)
  *
- * Because the bit layout depends on the function, we surface the raw
- * bytes plus the top-level FUNCTION discriminator.  Callers needing
- * the inner fields (ROW, SOURCE, etc.) read them out of the raw byte
- * using the `RAD_TONE_SELECT_*` constants below.
+ * Tone Set appends bass, treble, fader and balance bytes.
+ *
+ * Earlier Wilhelm revisions called `0x00` "NG Select" and `0x40` "legacy
+ * Select", and gave SOURCE as bit 3 only plus a 3-bit OPTS field; the old
+ * names are kept below as deprecated aliases.
+ *
+ * Direction Radio (`0x68`) → GT (`0x3B`).
  */
 export const RAD_TONE_SELECT_FUNCTION = {
-  SELECT_NG: 0x00,
-  SELECT: 0x40,
+  SELECT: 0x00,
+  SELECT_BM23: 0x40,
   TONE_SET: 0x80,
   TONE: 0xc0,
+  /** @deprecated Same value as `SELECT` (Wilhelm's old "NG Select" name). */
+  SELECT_NG: 0x00,
+} as const
+
+export const RAD_TONE_SELECT_SOURCE = {
+  TUNER: 0x04,
+  TAPE: 0x08,
+  CDC: 0x0c,
 } as const
 
 export const RAD_TONE_SELECT_FUNCTION_MASK = 0xc0
 export const RAD_TONE_SELECT_ROW_MASK = 0x30
-export const RAD_TONE_SELECT_SOURCE_MASK = 0x08
+export const RAD_TONE_SELECT_SOURCE_MASK = 0x0c
+export const RAD_TONE_SELECT_ROW_ACTIVE_MASK = 0x01
+/** @deprecated The old OPTS field overlapped SOURCE; use `RAD_TONE_SELECT_ROW_ACTIVE_MASK`. */
 export const RAD_TONE_SELECT_OPTS_MASK = 0x07
 
 export interface RADToneSelect {

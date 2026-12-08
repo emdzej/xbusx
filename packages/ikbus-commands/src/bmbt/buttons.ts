@@ -128,9 +128,17 @@ export function buildBMBTHardButton(args: BuildBMBTHardButtonArgs): IKBusMessage
 }
 
 /**
- * Soft buttons (`0x47` widescreen only).  Per Wilhelm `bmbt/47.md`:
- *   SELECT = `0b0000_1111` (0x0F)
- *   INFO   = `0b0011_1000` (0x38)
+ * Soft buttons (`0x47` widescreen only).  Per Wilhelm `bmbt/47.md:11–55` (at
+ * `7fa1b69`) the payload is two data bytes:
+ *
+ *   byte 1  CONTROL — bits 1–0 over-temperature status (`0x00` for normal
+ *           INFO / SELECT events).  NavCoder names bit 0 video-module and bit 1
+ *           LCD over-temperature.
+ *   byte 2  BUTTON (bits 5–0: SELECT `0x0F`, INFO `0x38`) | STATE (bits 7–6).
+ *
+ * Example: `F0 05 FF 47 00 38 75` (INFO press).  Earlier versions of this codec
+ * expected a single data byte and rejected real frames; a one-byte payload is
+ * still accepted and read as the button byte.
  */
 export type BMBTSoftButton = 'INFO' | 'SELECT'
 
@@ -142,14 +150,21 @@ export const BMBT_SOFT_BUTTON_MASKS = {
 export interface BMBTSoftButtonEvent {
   button: BMBTSoftButton | 'UNKNOWN'
   state: BMBTButtonState
+  /** Control byte (bits 1–0 = over-temperature status); 0 when absent. */
+  control: number
+  /** The button / state byte. */
   rawByte: number
 }
 
 /** Parse a `0x47` BMBT soft-button event.  Soft buttons are widescreen-only. */
 export function parseBMBTSoftButton(message: IKBusMessage): BMBTSoftButtonEvent {
   assertCommand(message, CMD_BMBT_SOFT_BUTTONS)
-  assertPayloadLength(message, 2)
-  const byte = message.payload[1]!
+  const len = message.payload.length
+  if (len !== 2 && len !== 3) {
+    throw new CommandPayloadError(`Expected 1 or 2 data bytes for 0x47, got ${len - 1}`)
+  }
+  const control = len === 3 ? message.payload[1]! : 0
+  const byte = message.payload[len - 1]!
   const state = STATE_BY_BITS.get(byte & STATE_MASK)
   if (state === undefined) {
     throw new CommandPayloadError(
@@ -160,7 +175,7 @@ export function parseBMBTSoftButton(message: IKBusMessage): BMBTSoftButtonEvent 
   let button: BMBTSoftButton | 'UNKNOWN' = 'UNKNOWN'
   if (idBits === BMBT_SOFT_BUTTON_MASKS.SELECT) button = 'SELECT'
   else if (idBits === BMBT_SOFT_BUTTON_MASKS.INFO) button = 'INFO'
-  return { button, state, rawByte: byte }
+  return { button, state, control, rawByte: byte }
 }
 
 export interface BuildBMBTSoftButtonArgs {
@@ -168,15 +183,17 @@ export interface BuildBMBTSoftButtonArgs {
   destination?: DeviceAddress
   button: BMBTSoftButton
   state?: BMBTButtonState
+  /** Control byte; defaults to `0x00`. */
+  control?: number
 }
 
-/** Build a `0x47` BMBT soft-button frame.  Defaults dest to LOC broadcast. */
+/** Build a `0x47` BMBT soft-button frame (two data bytes).  Defaults dest to LOC broadcast. */
 export function buildBMBTSoftButton(args: BuildBMBTSoftButtonArgs): IKBusMessage {
   const id = BMBT_SOFT_BUTTON_MASKS[args.button]
   const state = BMBT_STATE_BITS[args.state ?? 'PRESS']
   return makeMessage(
     args.source ?? DEVICE_ADDRESSES.BMBT,
     args.destination ?? DEVICE_ADDRESSES.LOC,
-    [CMD_BMBT_SOFT_BUTTONS, id | state],
+    [CMD_BMBT_SOFT_BUTTONS, (args.control ?? 0) & 0xff, id | state],
   )
 }

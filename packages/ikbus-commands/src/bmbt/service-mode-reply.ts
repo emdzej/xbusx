@@ -167,9 +167,12 @@ export function parseBMBTKeyFunctionReply(message: IKBusMessage): BMBTKeyFunctio
 }
 
 export interface BMBTBrightnessReply {
-  /** Raw brightness byte from the BMBT.  Per Wilhelm, the value maps to
-   *  a -10..+10 slider position via a chassis-specific encoding. */
+  /** Raw brightness byte from the BMBT. */
   rawByte: number
+  /** Sign-magnitude value: bit 7 = sign (set = negative), bits 6–0 = magnitude;
+   *  `0x80` = 0, `0xFF` = −127 ("min"), `0x7F` = +127 ("max").  Wilhelm
+   *  `bmbt/06.md:76`.  The GT's −10..+10 slider uses steps of 12 (`0x0C`). */
+  value: number
 }
 
 /**
@@ -179,5 +182,9 @@ export interface BMBTBrightnessReply {
 export function parseBMBTBrightnessReply(message: IKBusMessage): BMBTBrightnessReply {
   assertCommand(message, CMD_BMBT_SERVICE_REPLY)
   assertPayloadLength(message, 2)
-  return { rawByte: message.payload[1]! }
+  const raw = message.payload[1]!
+  const magnitude = raw & 0x7f
+  // `0x80` is zero; avoid returning −0.
+  const value = (raw & 0x80) !== 0 && magnitude !== 0 ? -magnitude : magnitude
+  return { rawByte: raw, value }
 }

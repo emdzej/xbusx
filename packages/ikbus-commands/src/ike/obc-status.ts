@@ -17,6 +17,8 @@ export interface IKEOBCStatus {
   memo: boolean
   timer: boolean
   limit: boolean
+  /** Byte 1 bit 2: speed-limit warning active (Wilhelm `ike/2a.md:23`). */
+  limitWarning: boolean
   /** Byte 2 bits */
   code: boolean
   auxHeating: boolean
@@ -24,7 +26,7 @@ export interface IKEOBCStatus {
   auxVentilation: boolean
   auxTimer1: boolean
   /** Raw bytes preserved so callers can see unmodelled bits (Wilhelm lists
-   *  only the eight named bits; other positions are documented as unset
+   *  only the nine named bits; other positions are documented as unset
    *  in observed frames but pass through unchanged). */
   rawByte1: number
   rawByte2: number
@@ -33,6 +35,7 @@ export interface IKEOBCStatus {
 const BYTE1_MEMO = 0x20
 const BYTE1_TIMER = 0x08
 const BYTE1_LIMIT = 0x02
+const BYTE1_LIMIT_WARNING = 0x04
 
 const BYTE2_CODE = 0x40
 const BYTE2_AUX_HEATING = 0x20
@@ -49,6 +52,7 @@ export function parseIKEOBCStatus(message: IKBusMessage): IKEOBCStatus {
     memo: (b1 & BYTE1_MEMO) !== 0,
     timer: (b1 & BYTE1_TIMER) !== 0,
     limit: (b1 & BYTE1_LIMIT) !== 0,
+    limitWarning: (b1 & BYTE1_LIMIT_WARNING) !== 0,
     code: (b2 & BYTE2_CODE) !== 0,
     auxHeating: (b2 & BYTE2_AUX_HEATING) !== 0,
     auxTimer2: (b2 & BYTE2_AUX_TIMER_2) !== 0,
@@ -65,6 +69,7 @@ export interface BuildIKEOBCStatusArgs {
   memo?: boolean
   timer?: boolean
   limit?: boolean
+  limitWarning?: boolean
   code?: boolean
   auxHeating?: boolean
   auxTimer2?: boolean
@@ -77,6 +82,7 @@ export function buildIKEOBCStatus(args: BuildIKEOBCStatusArgs): IKBusMessage {
   if (args.memo) b1 |= BYTE1_MEMO
   if (args.timer) b1 |= BYTE1_TIMER
   if (args.limit) b1 |= BYTE1_LIMIT
+  if (args.limitWarning) b1 |= BYTE1_LIMIT_WARNING
   let b2 = 0
   if (args.code) b2 |= BYTE2_CODE
   if (args.auxHeating) b2 |= BYTE2_AUX_HEATING

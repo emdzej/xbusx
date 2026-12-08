@@ -6,7 +6,7 @@ export const CMD_TEL_SMS_ICON = 0xa6
 /**
  * Show / hide the SMS unread-message icon on the display.
  *
- * Source: Wilhelm `telephone/a6.md`.  Frame: `[0xA6, 0x00, on]`.
+ * Source: Wilhelm `tel/a6.md`.  Frame: `[0xA6, 0x00, on]`.
  * Direction TEL (`0xC8`) → ANZV display multicast (`0xE7`).  The first
  * data byte (`payload[1]`) is observed as `0x00` in every Wilhelm example
  * and is surfaced raw as `reserved` so callers don't lose it on

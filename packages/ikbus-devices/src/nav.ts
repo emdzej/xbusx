@@ -59,7 +59,7 @@ export type NAVEvents = {
  * Inbound (... → NAV):
  *   0xAA  Navigation Control (from SES or GTF — focus, map scale, POI)
  *
- * Sources: Wilhelm `nav/1f.md`, `nav/a2.md`, `nav/a4.md`, `nav/aa.md`,
+ * Sources: Wilhelm `nav/1f.md`, `tel/a2.md`, `tel/a4.md`, `nav/aa.md`,
  * `nav/ab.md`.
  */
 export class NAV extends Device<NAVState, NAVEvents> {

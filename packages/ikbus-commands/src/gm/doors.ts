@@ -11,25 +11,34 @@ export type CentralLockState = 'UNLOCKED' | 'LOCKED' | 'DOUBLE_LOCKED' | 'UNKNOW
  * Parsed `0x7A` door / lid / window state.  Reference frame:
  * `00 05 BF 7A <byte1> <byte2> <xor>`.
  *
- * The reference encoding is from Wilhelm `gm/7a.md` and matches the
- * ZKE3-GM1 E39 Touring (6/97) data sheet.  Later ZKE variants may rearrange
- * specific bits — surface as TBC in the docs.
+ * Encoding per Wilhelm `gm/7a.md:27–119` (at `7fa1b69`).  The rear door and
+ * window bits are side-relative (driver's side / passenger's side), the same on
+ * LHD and RHD cars; earlier revisions called them rear-right / rear-left.
+ * Byte 1 bit 7 is a short rear-lid release pulse; byte 2 bit 7 is the interior
+ * rear-lid release button (GM input `TOEHKI`).
  */
 export interface DoorsState {
   driverDoorOpen: boolean
   passengerDoorOpen: boolean
-  rearRightDoorOpen: boolean
-  rearLeftDoorOpen: boolean
+  /** Byte 1 `0x04`: rear door on the driver's side. */
+  rearDriverSideDoorOpen: boolean
+  /** Byte 1 `0x08`: rear door on the passenger's side. */
+  rearPassengerSideDoorOpen: boolean
   centralLock: CentralLockState
   interiorLamp: boolean
+  /** Byte 1 `0x80`: short-lived rear-lid release while the luggage compartment opens. */
+  rearLidRelease: boolean
   driverWindowOpen: boolean
   passengerWindowOpen: boolean
-  rearRightWindowOpen: boolean
-  rearLeftWindowOpen: boolean
+  /** Byte 2 `0x04`: rear window on the driver's side. */
+  rearDriverSideWindowOpen: boolean
+  /** Byte 2 `0x08`: rear window on the passenger's side. */
+  rearPassengerSideWindowOpen: boolean
   sunroofOpen: boolean
   rearLidOpen: boolean
   frontLidOpen: boolean
-  bootReleaseTriggered: boolean
+  /** Byte 2 `0x80`: interior rear-lid release button pressed. */
+  interiorRearLidRelease: boolean
 }
 
 function decodeCentralLock(byte: number): CentralLockState {
@@ -67,18 +76,19 @@ export function parseDoorsStatus(message: IKBusMessage): DoorsState {
   return {
     driverDoorOpen: (b1 & 0x01) !== 0,
     passengerDoorOpen: (b1 & 0x02) !== 0,
-    rearRightDoorOpen: (b1 & 0x04) !== 0,
-    rearLeftDoorOpen: (b1 & 0x08) !== 0,
+    rearDriverSideDoorOpen: (b1 & 0x04) !== 0,
+    rearPassengerSideDoorOpen: (b1 & 0x08) !== 0,
     centralLock: decodeCentralLock(b1),
     interiorLamp: (b1 & 0x40) !== 0,
+    rearLidRelease: (b1 & 0x80) !== 0,
     driverWindowOpen: (b2 & 0x01) !== 0,
     passengerWindowOpen: (b2 & 0x02) !== 0,
-    rearRightWindowOpen: (b2 & 0x04) !== 0,
-    rearLeftWindowOpen: (b2 & 0x08) !== 0,
+    rearDriverSideWindowOpen: (b2 & 0x04) !== 0,
+    rearPassengerSideWindowOpen: (b2 & 0x08) !== 0,
     sunroofOpen: (b2 & 0x10) !== 0,
     rearLidOpen: (b2 & 0x20) !== 0,
     frontLidOpen: (b2 & 0x40) !== 0,
-    bootReleaseTriggered: (b2 & 0x80) !== 0,
+    interiorRearLidRelease: (b2 & 0x80) !== 0,
   }
 }
 
@@ -92,19 +102,20 @@ export function buildDoorsStatus(args: BuildDoorsStatusArgs = {}): IKBusMessage 
   const b1 =
     (args.driverDoorOpen ? 0x01 : 0) |
     (args.passengerDoorOpen ? 0x02 : 0) |
-    (args.rearRightDoorOpen ? 0x04 : 0) |
-    (args.rearLeftDoorOpen ? 0x08 : 0) |
+    (args.rearDriverSideDoorOpen ? 0x04 : 0) |
+    (args.rearPassengerSideDoorOpen ? 0x08 : 0) |
     encodeCentralLock(args.centralLock ?? 'UNKNOWN') |
-    (args.interiorLamp ? 0x40 : 0)
+    (args.interiorLamp ? 0x40 : 0) |
+    (args.rearLidRelease ? 0x80 : 0)
   const b2 =
     (args.driverWindowOpen ? 0x01 : 0) |
     (args.passengerWindowOpen ? 0x02 : 0) |
-    (args.rearRightWindowOpen ? 0x04 : 0) |
-    (args.rearLeftWindowOpen ? 0x08 : 0) |
+    (args.rearDriverSideWindowOpen ? 0x04 : 0) |
+    (args.rearPassengerSideWindowOpen ? 0x08 : 0) |
     (args.sunroofOpen ? 0x10 : 0) |
     (args.rearLidOpen ? 0x20 : 0) |
     (args.frontLidOpen ? 0x40 : 0) |
-    (args.bootReleaseTriggered ? 0x80 : 0)
+    (args.interiorRearLidRelease ? 0x80 : 0)
   return makeMessage(args.source ?? DEVICE_ADDRESSES.GM, args.destination ?? DEVICE_ADDRESSES.GLO, [
     CMD_DOORS_STATUS,
     b1,

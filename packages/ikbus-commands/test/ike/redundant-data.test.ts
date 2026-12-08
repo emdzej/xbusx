@@ -25,9 +25,8 @@ describe('IKE redundant data', () => {
     const r = parseIKERedundantData(msg)
     expect(r.vin).toBe('AB12345')
     expect(r.mileageKm).toBe(243800)
-    expect(r.tbcRaw).toBe(0x40)
-    expect(r.fuelLitres).toBe(700)
-    expect(r.oilRaw).toBe(0)
+    expect(r.siiTripCounter).toBe(0x4046)
+    expect(r.lastOilServiceKm).toBe(0)
     expect(r.timeDays).toBe(1027)
   })
 
@@ -35,9 +34,8 @@ describe('IKE redundant data', () => {
     const args = {
       vin: 'XY98765',
       mileageKm: 100000,
-      tbcRaw: 0x40,
-      fuelLitres: 320,
-      oilRaw: 1234,
+      siiTripCounter: 0x4020,
+      lastOilServiceKm: 90000,
       timeDays: 365,
     }
     const built = buildIKERedundantData(args)
@@ -49,8 +47,8 @@ describe('IKE redundant data', () => {
       buildIKERedundantData({
         vin: 'AB1234X',
         mileageKm: 0,
-        fuelLitres: 0,
-        oilRaw: 0,
+        siiTripCounter: 0,
+        lastOilServiceKm: 0,
         timeDays: 0,
       }),
     ).toThrow(CommandPayloadError)

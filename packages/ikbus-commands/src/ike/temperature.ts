@@ -7,7 +7,9 @@ export const CMD_TEMPERATURE_REQUEST = 0x1d
 export interface Temperature {
   /** Ambient temperature in °C (signed byte; range −128..127). */
   ambientC: number
-  /** Coolant temperature in °C (unsigned byte; range 0..255). */
+  /** Coolant temperature in °C.  Signed byte with `0x7F` as an escape: when the
+   *  coolant byte is `0x7F` the third byte extends it to 127..254 °C (bit 7 set =
+   *  255).  Range −128..255.  Wilhelm `ike/19.md:28–50`. */
   coolantC: number
 }
 
@@ -22,7 +24,22 @@ function encodeSignedByte(value: number): number {
   return clamped < 0 ? clamped + 0x100 : clamped
 }
 
-/** Parse a `0x19` temperature broadcast.  Ambient is signed, coolant unsigned. */
+/** Decode coolant from the primary byte and its extension byte. */
+function decodeCoolant(byte: number, extension: number): number {
+  if (byte !== 0x7f) return decodeSignedByte(byte)
+  return (extension & 0x80) !== 0 ? 0xff : 0x7f + extension
+}
+
+/** Encode coolant as `[primary, extension]`. */
+function encodeCoolant(value: number): [number, number] {
+  const c = Math.max(-128, Math.min(255, Math.round(value)))
+  if (c < 0x7f) return [encodeSignedByte(c), 0x00]
+  if (c >= 0xff) return [0x7f, 0x80]
+  return [0x7f, c - 0x7f]
+}
+
+/** Parse a `0x19` temperature broadcast.  Ambient and coolant are signed; coolant
+ *  uses the `0x7F` escape with the extension byte. */
 export function parseTemperature(message: IKBusMessage): Temperature {
   assertCommand(message, CMD_TEMPERATURE)
   // Frame is `19 <ambient> <coolant> 00` — 4 bytes including the command.
@@ -30,7 +47,7 @@ export function parseTemperature(message: IKBusMessage): Temperature {
   assertMinPayloadLength(message, 3)
   return {
     ambientC: decodeSignedByte(message.payload[1]!),
-    coolantC: message.payload[2]!,
+    coolantC: decodeCoolant(message.payload[2]!, message.payload[3] ?? 0x00),
   }
 }
 
@@ -44,11 +61,11 @@ export interface BuildTemperatureArgs {
 /** Build a `0x19` temperature broadcast. */
 export function buildTemperature(args: BuildTemperatureArgs): IKBusMessage {
   const ambient = encodeSignedByte(args.ambientC)
-  const coolant = Math.max(0, Math.min(0xff, Math.round(args.coolantC)))
+  const [coolant, extension] = encodeCoolant(args.coolantC)
   return makeMessage(
     args.source ?? DEVICE_ADDRESSES.IKE,
     args.destination ?? DEVICE_ADDRESSES.GLO,
-    [CMD_TEMPERATURE, ambient, coolant, 0x00],
+    [CMD_TEMPERATURE, ambient, coolant, extension],
   )
 }
 
