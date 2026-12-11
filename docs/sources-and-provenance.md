@@ -140,7 +140,7 @@ Two further sources are cited on specific pages only. They are not part of the d
 ### Video module firmware
 
 - **What:** disassembly of the C165 firmware of one video module (part 8 691 122 1, SW 11); flash image sha256 `55c0b0c8da18527979f88ae0cf8f2ba5e416c5c4c12a878dbeb47ff3182cfb67`.
-- **Notes:** [github.com/emdzej/tv-module-research](https://github.com/emdzej/tv-module-research) (disassembly listing and handler write-ups).
+- **Notes:** [github.com/emdzej/tv-module-wiki](https://github.com/emdzej/tv-module-wiki) (disassembly listing and handler write-ups).
 - **Cited as:** `fw 0x<address>` (code or table address in that image), on [`devices/vid.md`](devices/vid.md) only.
 - **Authoritative for:** what this module accepts, ignores and sends — its receive filter, handlers and frame templates.
 - **Limitations:** one firmware version of one device; behaviour read from code, not from captures; names of internal state are interpretations.

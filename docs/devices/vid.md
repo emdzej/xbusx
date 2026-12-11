@@ -267,7 +267,7 @@ The firmware has a coded mode byte (`0xBD47`) that changes its bus behaviour:
 
 #### Firmware source
 
-Disassembly of the video module's C165 firmware (part 8 691 122 1, SW 11), published with its notes at [emdzej/tv-module-research](https://github.com/emdzej/tv-module-research) (handler write-ups in `analysis/handlers/ibus_commands.md`); 256 KB flash image with sha256 `55c0b0c8da18527979f88ae0cf8f2ba5e416c5c4c12a878dbeb47ff3182cfb67`, read three times (twice over the boot loader, once over the I-Bus) with identical results. Cited as `fw 0x<address>` (code or flash address in that image). Single source, one firmware version; treat it like BlueBus for what *this* module does, not as a general VM reference.
+Disassembly of the video module's C165 firmware (part 8 691 122 1, SW 11), published with its notes at [emdzej/tv-module-wiki](https://github.com/emdzej/tv-module-wiki) (handler write-ups in `analysis/handlers/ibus_commands.md`); 256 KB flash image with sha256 `55c0b0c8da18527979f88ae0cf8f2ba5e416c5c4c12a878dbeb47ff3182cfb67`, read three times (twice over the boot loader, once over the I-Bus) with identical results. Cited as `fw 0x<address>` (code or flash address in that image). Single source, one firmware version; treat it like BlueBus for what *this* module does, not as a general VM reference.
 
 #### NavCoder
 
