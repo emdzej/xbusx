@@ -24,7 +24,7 @@
 00 05 BF 7D 00 60 A7    # locked, comfort closing (broadcast variant)
 ```
 
-The window / sunroof output jobs driven by diagnostics are on [gm](gm.md#sunroof-and-mirrors-e46-other-modules).
+The sunroof output jobs driven by diagnostics are on [gm](gm.md): the E46's stand-alone SHD in [Sunroof and mirrors](gm.md#sunroof-and-mirrors-e46-other-modules), and the E38/E39 sunroof behind the GM in [ZKE3 output jobs](gm.md#zke3-output-jobs-e38-e39-e52-e53).
 
 ## Open questions / TBC
 

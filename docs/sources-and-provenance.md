@@ -112,7 +112,7 @@ This is a default, not a hard rule. Specific topics override it; see the per-sou
 ## 4. EDIABAS PRG
 
 - **What:** Binary BMW diagnostic programs in the INPA / DIS toolchain.
-- **Path (local):** `/Users/mjaskols/Downloads/inpa/EDIABAS/Ecu/*.prg`
+- **Path (local):** `/Users/mjaskols/Downloads/inpa/EDIABAS/Ecu/*.prg`; the 2026-12-17 output-job trace used `/Users/mjaskols/Downloads/probe-bundle/EDIABAS/Ecu`.
 - **Format:** Compiled BMW Best/2 script files.
 - **Tooling:** `/Users/mjaskols/Projects/my/ediabasx` provides decompilation capability.
 
@@ -120,6 +120,8 @@ This is a default, not a hard rule. Specific topics override it; see the per-sou
 
 - The **D-Bus diagnostic protocol** — but that is out of scope for this reference.
 - Device-ID disambiguation when a numerically valid address appears in observed traffic but no I/K-bus source can name it. Even then, EDIABAS may name the *diagnostic-side* device, which can but need not be the same as the bus-side device at that address.
+
+- **Output jobs** sent to the GM, door modules, sunroof and mirrors over the I/K-bus (`0x0C`), when no primary source covers them. The bytes are what the job itself builds when run in an EDIABAS with a recording interface, not a reading of the code. The same method reproduces BlueBus's lock jobs byte for byte.
 
 ### Use only when
 
@@ -144,6 +146,13 @@ Two further sources are cited on specific pages only. They are not part of the d
 - **Cited as:** `fw 0x<address>` (code or table address in that image), on [`devices/vid.md`](devices/vid.md) only.
 - **Authoritative for:** what this module accepts, ignores and sends — its receive filter, handlers and frame templates.
 - **Limitations:** one firmware version of one device; behaviour read from code, not from captures; names of internal state are interpretations.
+
+### I-Bus App
+
+- **What:** an Android app (version 2.2.1.4) that sends comfort commands (windows, sunroof, mirrors) over an I/K-bus interface. Read decompiled; nothing was run.
+- **Cited as:** `I-Bus App 2.2.1.4`, on [`devices/gm.md`](devices/gm.md) only.
+- **Used for:** cross-checking the window, sunroof and mirror frames traced from EDIABAS. Its frames agree byte for byte where both cover a job.
+- **Limitations:** obfuscated, so which car a branch is for is inferred from its bytes; one rear-window frame is a byte shorter than the SGBD's; its mirror routines pair fold in and fold out inconsistently.
 
 ## On meta-sources: node-bmw-*, imBMW, etc.
 

@@ -142,22 +142,125 @@ The ZKE5 lock jobs above are one case of a general rule. A job is `0C <output> <
 | `0x44` | Rear right window down |
 | `0x43` | Rear right window up |
 
+On the I-Bus: `3F 05 00 0C 53 01 64` (driver's window up). The I-Bus App sends these window frames byte for byte; ZKE5_S12 numbers them the same.
+
 **How it was found:** the GM's diagnostic description (ZKE5.prg, job `STEUERN_DIGITAL`) was run in [ediabasx](https://github.com/emdzej/ediabasx) against a recording interface, and the telegrams it built were read off. The same run gives BlueBus's lock jobs byte for byte: `0x4F`, `0x45`, `0x47`, `0x03` and `0x37` (`00 06 0C <job> <on>` as a DS2 telegram; on the I-Bus, `3F 05 00 0C <job> <on>` as BlueBus sends it).
 **Not confirmed on a car:** whether the windows' anti-trap protection is active while the motor is driven this way, and whether the GM stops the motor by itself if the `00` never comes. A sender must stop the motor itself, and should check on a bench before anything ships.
 
+### ZKE5 output jobs: comfort close candidates (E46, ZKE5_S12)
+
+The later E46 GM (ZKE5_S12) has outputs the plain ZKE5 lacks:
+
+| Job | Output | Status |
+|---|---|---|
+| `0x83` | Comfort close active | Candidate for a whole-car comfort close; may be a status flag only. Unverified. |
+| `0x82` | Comfort open active | As above. |
+
+The I-Bus App defines both frames (`3F 05 00 0C 83 01 B4`) but never sends them. Plain ZKE5 has no `0x83`.
+
+> *Source:* `EDIABAS/Ecu/ZKE5_S12.prg` job `STEUERN_DIGITAL` (traced 2026-12-17); I-Bus App 2.2.1.4.
+
 ### Sunroof and mirrors (E46, other modules)
 
-The same job rule applies to the sunroof module (SHD, `0x08`) and the mirror-memory modules (`0x9B` driver's side, `0x51` passenger's side), found the same way (SHD46.prg, SPM46FT.prg, SPM46BT.prg):
+The same job rule applies to the sunroof module (SHD, `0x08`) and the mirror-memory modules (`0x9B` driver's side, `0x51` passenger's side), found the same way (SHD46.prg, SHD46_2.prg, SPM46FT.prg, SPM46BT.prg):
 
 | Module | Job | What |
 |---|---|---|
+| SHD `0x08` | `0C 02 <on>` | Close switch held (the module's own close logic runs). I-Bus App: `3F 05 08 0C 02 01 3D` |
+| SHD `0x08` | `0C 0B <on>` | Close relay, raw motor output |
 | SHD `0x08` | `0C 1B <on>` | Slide closed (as a tap of the switch) |
-| SHD `0x08` | `0C 1D <on>` | Slide open |
-| SHD `0x08` | `0C 19 <on>` | Tilt up |
-| mirror `0x9B` / `0x51` | `0C 06 00` | Fold in |
+| SHD `0x08` | `0C 1D <on>` | Slide open (tap) |
+| SHD `0x08` | `0C 19 <on>` | Tilt up (tap) |
+| mirror `0x9B` / `0x51` | `0C 06 00` | Fold in (see the direction conflict below) |
 | mirror `0x9B` / `0x51` | `0C 05 00` | Fold out |
+| mirror `0x9B` / `0x51` | `0C 10 00` | Comfort close trigger; probably folds the mirror. Unverified. |
 
-The mirror jobs exist only on cars with the mirror-memory modules. Cars with LIN mirrors on a ZKE5_S12 are different and not covered here. Like the window jobs, none of these has been seen on a car's bus yet.
+On the mirror modules the last byte is a key number, normally `00`, not an on/off flag. As I-Bus frames: `3F 05 9B 0C 06 00 AB`, `3F 05 51 0C 06 00 61`.
+
+Cars with LIN mirrors on a ZKE5_S12 fold them through the GM instead (job `STEUERN_LIN_ASP`):
+
+| Job | What |
+|---|---|
+| `0xC5` / `0xC4` | Driver's mirror fold in / out |
+| `0xCD` / `0xCC` | Passenger's mirror fold in / out |
+
+Don't send the SHD's initialisation job (SHD46_2 `STEUERN_AUTO_INIT_EIN`): it initialises the sunroof.
+
+> *Source:* `EDIABAS/Ecu/SHD46.prg`, `SHD46_2.prg`, `SPM46FT.prg`, `SPM46BT.prg`, `ZKE5_S12.prg` (traced 2026-12-17); I-Bus App 2.2.1.4 for the SHD switch frame.
+
+### ZKE3 output jobs (E38, E39, E52, E53)
+
+ZKE3 puts a 4-byte payload after the command: `0C <pbus> <output> <on>`. `<pbus>` picks the module on the GM's private P-Bus, because on these cars the front doors, sunroof and switch block are separate modules behind the GM:
+
+| `<pbus>` | Module |
+|---|---|
+| `0x00` | GM itself |
+| `0x01` | FT, driver's door module |
+| `0x02` | BT, passenger's door module |
+| `0x03` | SHD, sunroof (ZKE3_SD1 / SD2) |
+| `0x04` | SB, switch block |
+
+`<output>` is `(byte − 1) × 8 + bit` from the module's bit table, so the same function has different numbers on different module variants. The BlueBus lock jobs above are this form with `<pbus> = 00` (`0C 00 <job> 01`), and the trace reproduces them byte for byte.
+
+DS2 form: `00 07 0C <pbus> <output> <on> <xor>`. I-Bus form from the diagnosis tester: `3F 06 00 0C <pbus> <output> <on> <xor>`.
+
+**Rear windows** (in the GM, `<pbus> 00`):
+
+| Variant | Relay up, left / right | Switch up, left / right |
+|---|---|---|
+| GM1, GM4 | `0x44` / `0x46` | `0x01` / `0x04` |
+| GM5, GM6 | `0x3B` / `0x39` | `0x1A` / `0x1D` |
+
+**Front windows** (door modules, `<pbus> 01` driver, `02` passenger):
+
+| Variant | Relay up, FT / BT | Switch up, FT / BT |
+|---|---|---|
+| FT1/FT3, BT1/BT3 | `01 32` / `02 32` | `01 05` / `02 05` |
+| FT4, BT4 | `01 30` / `02 30` | `01 19` / `02 21` |
+
+FT4/BT4 also carry the rear-window switches: `01 1C` (rear left), `02 24` (rear right). The switch block (ZKE3_SB1, `<pbus> 04`) has its own: `04 01` driver, `04 09` passenger, `04 04` rear left, `04 0C` rear right.
+
+The I-Bus App closes ZKE3 front windows with the FT4/BT4 switch inputs: `3F 06 00 0C 01 19 01 2C`, `3F 06 00 0C 02 21 01 17`. They agree with the trace.
+
+**Sunroof** (`<pbus> 03`):
+
+| Variant | Close switch | Close relay |
+|---|---|---|
+| ZKE3_SD1 (E39 before 03/98; E38 likely) | `03 06` | `03 16` |
+| ZKE3_SD2 (E39 from 03/98) | `03 02` | — |
+
+I-Bus App: `3F 06 00 0C 03 06 01 31` (SD1), `3F 06 00 0C 03 02 01 35` (SD2). Which sunroof variant the E38 and E53 carry is not established.
+
+**Mirror fold** (door modules):
+
+| Variant | Fold in | Fold out |
+|---|---|---|
+| FT1/FT3 (BT the same with `02`) | `01 31` | `01 30` |
+| FT4 | `01 39` | `01 3A` |
+| BT4 | `02 39` | `02 3A` |
+
+#### Mirror fold direction
+
+| Source | Claim | Cite |
+|---|---|---|
+| ZKE3_FT4 | `0x39` fold in, `0x3A` fold out | `ZKE3_FT4.prg` table `BITS_FT` |
+| ZKE3_BT4 | `0x39` fold **out**, `0x3A` fold **in** (same bits, labels swapped) | `ZKE3_BT4.prg` table `BITS_BT` |
+| I-Bus App | One routine sends ZKE3 "fold in" together with SPM `05` ("fold out"); the other the reverse | I-Bus App 2.2.1.4 |
+
+**Resolution:** use the labels in the tables above, and check the direction on each car before relying on it.
+**Why:** the BT4 table contradicts the FT4 table for the same bits, and the I-Bus App pairs ZKE3 fold in with SPM fold out, so either the app or the SPM labels are swapped. No capture settles it.
+
+**Comfort close:** ZKE3 has no single job. `STEUERN_SIMULTAN_GM3` drives up to five outputs at once, and the GM sends no reply to it; its frame was not traced.
+
+> *Source:* `EDIABAS/Ecu/ZKE3_GM1.prg`, `ZKE3_GM5.prg`, `ZKE3_FT1.prg`, `ZKE3_FT4.prg`, `ZKE3_BT4.prg`, `ZKE3_SB1.prg`, `ZKE3_SD1.prg`, `ZKE3_SD2.prg` (traced 2026-12-17); I-Bus App 2.2.1.4. Variant per chassis from `NCSEXPER/DATEN/<chassis>/<chassis>SGET.000` and `d_zke_gm.grp`.
+
+### Output jobs: rules for a sender
+
+- **Identify the variant first.** GM (from its `A0` identity reply, [above](#detecting-the-variant)), door modules and sunroof all change the numbers.
+- **Unsecured car only.** Every ZKE SGBD says to drive outputs only when the car is not locked or alarm-armed. Whether the GM accepts these jobs on a locked car is unknown.
+- **Prefer the switch inputs over the relays.** A switch input imitates the button, so the module's own logic runs; a relay output drives the motor directly and probably bypasses anti-trap. No source documents anti-trap under diagnostic control.
+- **Send the `00`.** A job has no duration. The I-Bus App repeats window frames every 300 ms for 3 s and mirror frames four times at 400 ms, which suggests the module drops an output that isn't refreshed; that is inferred from the app, not documented. `<on> = 00` switches the output off.
+- None of these output jobs has been seen on a car's bus yet.
 
 ### Other DST messages
 
@@ -363,6 +466,10 @@ All at commit `cf63e71` (2026-11-08), github.com/tedsalmon/BlueBus.
 - `gm/7a.md` — door / lid status response, including ZKE3-GM1 reference frames and central-locking semantics.
 - `common/02.md:133` — announce frame.
 - `README.md:116` — device-table entry.
+
+### EDIABAS PRG and the I-Bus App
+- `EDIABAS/Ecu/ZKE5.prg`, `ZKE5_S12.prg`, `ZKE3_GM1.prg`, `ZKE3_GM5.prg`, `ZKE3_FT1.prg`, `ZKE3_FT4.prg`, `ZKE3_BT4.prg`, `ZKE3_SB1.prg`, `ZKE3_SD1.prg`, `ZKE3_SD2.prg`, `SHD46.prg`, `SHD46_2.prg`, `SPM46FT.prg`, `SPM46BT.prg` — output jobs (traced 2026-12-17: each job run in PROBE's EDIABAS with a recording interface).
+- I-Bus App 2.2.1.4 — window, sunroof and mirror frames ([sources](../sources-and-provenance.md#i-bus-app)).
 
 ### bimmerz
 - `packages/bus/src/devices.ts:21` — address.

@@ -29,6 +29,10 @@
 
 The wiper exchange with the GM is `0x75` (request), `0x77` (GM wiper status) and `0x58` (RLS interval).
 
+**Rain on the bus** is `0x58`: the GM wipes on the interval it carries, so an `0x58` with a real interval (not the `0x7FFF` initialisation sentinel) is the RLS saying it's wet. The RLS learns the stalk position (off / INT / stage 1 / stage 2) and the sensitivity band from the GM's `0x77`. `0x59`'s `RAIN` reason bit is only the reason for an automatic-light request to the LCM. Whether the RLS sends `0x58` with the stalk off, or with the ignition off, is not documented.
+
+On the diagnosis side the RLS (DS2 address `0xE8`, RLS_DS2.prg, job `STATUS_LESEN`, request `E8 04 1B F7`) reports only raw sensor values: polarity, the optical path current, the gain range and the wipe trigger points. There is no "raining" flag. Don't send its initialisation job (`AIC_INIT`).
+
 ---
 
 ## Messages where RLS is `DST`
@@ -136,6 +140,9 @@ E8 05 D0 59 51 08 3D       # brightest, lights on, reason = tunnel
 
 ### bimmerz
 - `packages/bus/src/devices.ts:56` — address.
+
+### EDIABAS PRG
+- `EDIABAS/Ecu/RLS_DS2.prg` — diagnosis status read (traced 2026-12-17).
 
 ### BlueBus
 - No RLS-specific constants.
