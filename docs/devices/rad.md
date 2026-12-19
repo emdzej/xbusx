@@ -208,6 +208,26 @@ Decoded:
 
 > *Source:* Wilhelm `rad/23.md:17–24`.
 
+#### On the MK4 GT: layouts and options it draws
+
+What the stock MK4 navigation (V32) does with the radio's `0x23` to `0x3B`. The radio's screen must be up: the radio claims it with `0x46 01` (or a menu/header claim, `0x46 04` / `0x46 08`) and keeps writing; without a fresh claim the GT leaves the audio screen after a few seconds.
+
+| Layout | Options | What the GT draws |
+|---|---|---|
+| `0x62` (radio display) | `0x30` | the **big title**, top left in the large font; about 11 characters show |
+| `0x62` | `0x10` | a smaller bold title on the same screen (the bench radio's own choice); only zones 2 and 1 of the header are drawn with it, `0x30` draws the top row too |
+| `0x40` (tuner) | `0x30` / `0x20` | the tuner screen: a big title, the band (e.g. "FMA") on the right, an empty body |
+
+Example — the radio shows **RADIO** as the big title:
+
+```
+68 0A 3B 23 62 30 52 41 44 49 4F 79
+```
+
+The text may carry `0x03`…`0x04` around a live part (the frequency: `03 " 92.7" 04 " MHz"`). The header zones above the title are `0xA5 62 01 <zone> <text>` (zones `41`–`47`, then `A5 62 01 00` to draw).
+
+> *Source:* MK4 V32 trace 2026-12-12 (BlueBus's radio frames written into stock V32) and 2026-11-30 (a bench radio's capture replayed into it).
+
 ### `0x46` — Screen-mode update / Request UI
 
 **Direction:** RAD → GT `0x3B`.

@@ -129,7 +129,7 @@ The three primary sources cannot resolve a question. Cite as `EDIABAS/Ecu/<filen
 
 ## Single-device sources
 
-Two further sources are cited on specific pages only. They are not part of the default precedence.
+Further sources are cited on specific pages only. They are not part of the default precedence.
 
 ### NavCoder decompile
 
@@ -153,6 +153,13 @@ Two further sources are cited on specific pages only. They are not part of the d
 - **Cited as:** `I-Bus App 2.2.1.4`, on [`devices/gm.md`](devices/gm.md) only.
 - **Used for:** cross-checking the window, sunroof and mirror frames traced from EDIABAS. Its frames agree byte for byte where both cover a job.
 - **Limitations:** obfuscated, so which car a branch is for is inferred from its bytes; one rear-window frame is a byte shorter than the SGBD's; its mirror routines pair fold in and fold out inconsistently.
+
+### MK4 navigation (V32) traces
+
+- **What:** the stock BMW MK4 navigation software (V32) run on an emulated MK4 board, with I-Bus frames written into it and its screens and replies recorded; plus receive-only captures of a bench radio replayed into it. Made for NavX (2026). Nothing of BMW's software is published; the frames and what the GT does with them are our own descriptions.
+- **Cited as:** `MK4 V32 trace <date>`, on GT-side pages ([`devices/rad.md`](devices/rad.md), [`devices/tel.md`](devices/tel.md), [`devices/dsp.md`](devices/dsp.md)).
+- **Authoritative for:** what the MK4 GT draws for a frame and what it sends back (presses, acks, requests), byte for byte.
+- **Limitations:** one software version (V32) on one board; the other device is a stand-in that writes the frames from BlueBus or Wilhelm, so what a real module sends and when is only as good as that source. Marked *traced* where the GT's behaviour was seen, *inferred* where read from its code.
 
 ## On meta-sources: node-bmw-*, imBMW, etc.
 
