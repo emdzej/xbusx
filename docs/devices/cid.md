@@ -26,7 +26,8 @@ From a static trace of the stock V32 navigation software (navx-firmware, 2026-12
 
 - The GT takes the CID's `0x02` (announce), `0x06` and `0xD5` with the same handlers it uses for the BMBT (`0xF0`), whether the frame is broadcast or sent to `0x3B`. To the GT, a CID is a kind of board monitor.
 - `0xD5` type `0x01`, state `0x00` (open), **the first time** in a session: the GT takes both the CID and the BMBT off its list of devices it is waiting to hear from.
-- `0xD5` type `0x01`, each open or close after that: the GT keeps an open/closed flag in its board-monitor data and signals the processes that subscribe to it, with one signal for "opened" and another for "closed". What the stock screen process does with those signals hasn't been traced yet.
+- `0xD5` type `0x01`, each open or close after that: the GT keeps an open/closed flag in its board-monitor data and signals the processes that subscribe to it, with one signal for "opened" and another for "closed".
+- What that does (seen in the MK4 emulator on the stock software, at the MENU): **"closed" puts the navigation's screen into its monitor-off state**. The picture isn't changed and nothing is sent at the close; the display goes dark by itself. **The next MENU press sends `3B → F0 4F 10` twice** (monitor on), as the GT does after its own Monitor off. **"Open" sends nothing.**
 - The GT sends nothing to the CID in reply, and no monitor control (`0x4F`) on open. It pings the CID (`3B → 46 01`) when its UI starts and at each ignition step up.
 - The BMBT (`0xF0`) has no position message the GT knows about. Only `0x47`'s first byte (the over-temperature state) reaches it.
 
@@ -38,7 +39,7 @@ From a static trace of the stock V32 navigation software (navx-firmware, 2026-12
 
 - **Per-command coverage.** Wilhelm documents only `0xD5`.
 - **Multicast subscription.** Does the CID listen on the `0xE7` displays multicast?
-- **The GT's reaction to open / close.** What the navigation's screen process does on the two signals (blank while closed? redraw on open?), and whether a folding board monitor (not a CID) reports its position at all.
+- **Folding board monitors.** Whether a folding board monitor (not a CID) reports its position at all, and whether a real CID needs the `4F 10` after opening (seen only in the emulator so far).
 
 ## Sources
 
